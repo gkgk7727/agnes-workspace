@@ -84,8 +84,8 @@ export default function Hub({ isAdmin, authReady, onLoginClick }: Props) {
                 저의 공간을 소개합니다!
               </h2>
               <p className="mt-5 text-[14px] leading-relaxed text-black/55 sm:text-[15px]">
-                주제별로 모아둔 사이트입니다. 이름을 누르면 요약이 열리고, 거기서 새 탭으로
-                넘어갑니다.
+                바이브 코딩으로 만들어 모아둔 사이트입니다. 이름을 누르면 요약이 열리고, 거기서
+                새 탭으로 넘어갑니다.
               </p>
             </div>
 
