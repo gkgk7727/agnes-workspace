@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>태블릿 혼자 Claude 앱 조작하기</title>
+<meta name="description" content="PC 없이 안드로이드 태블릿 한 대만으로 Termux에 Claude Code와 Phone Harness를 설치해 앱을 조작하는 방법을 왕초보도 따라 할 수 있게 단계별로 정리한 한국어 설치 안내 페이지입니다. 명령마다 복사 버튼과 성공 화면 예시가 있고, 내 포트 번호를 넣으면 명령이 자동으로 바뀝니다. 크림색 모눈종이 바탕에 검정 선, 사선 빗금 띠, 노랑 형광 강조로 꾸민 튜토리얼, 설치 가이드입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light;--bg:#f1efe8;--card:#f8f7f3;--ink:#161616;--line:#1c1c1c;--soft:#d9d6cc;--dim:#6e6c66;--ok:#2e7d4f;--warn:#a36a00;--bad:#c8403a;--hl:#fbf0a0;--pink:#f9d3dc;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding",monospace;--hatch:repeating-linear-gradient(-45deg,var(--line) 0 1px,transparent 1px 7px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(rgba(0,0,0,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.045) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font:16px/1.65 Pretendard,"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:3px}
+code{font-family:var(--mono);font-size:.92em;background:#fff;border:1px solid var(--soft);padding:0 5px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(16px,4vw)}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.08;margin:0 0 16px;letter-spacing:-.03em;font-weight:800}
+h2{font-size:clamp(24px,3.6vw,32px);line-height:1.2;margin:0 0 8px;letter-spacing:-.02em}
+h3{font-size:18px;margin:22px 0 6px}
+p{margin:8px 0}
+mark{background:var(--hl);color:inherit;padding:0 2px}
+.lead{font-size:clamp(17px,2.2vw,19px);color:#3a3934;max-width:34em}
+.glass{background:var(--card);border:1px solid var(--line)}
+.top{background:var(--card);border-bottom:1px solid var(--line);position:relative;margin-bottom:14px}
+.top::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:var(--hatch);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:56px;font-weight:700}
+.top .dot{width:10px;height:10px;border-radius:50%;background:#2e9e5b;flex:none}
+.top .tag{margin-left:auto;font:500 13px var(--mono);border:1px solid var(--line);padding:4px 10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.top .tag i{width:9px;height:9px;border-radius:50%;background:#e66b9a}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;padding-block:clamp(32px,6vw,68px) 28px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{padding:5px 11px;border:1px solid var(--line);background:#fff;font:13px var(--mono);display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;flex:none}
+.tab{position:relative;aspect-ratio:16/10.4;border-radius:22px;padding:11px;background:#1b1b1d;border:1px solid var(--line);box-shadow:8px 8px 0 rgba(0,0,0,.12)}
+.tab::after{content:"";position:absolute;top:50%;right:4px;width:3px;height:16%;transform:translateY(-50%);border-radius:3px;background:#444}
+.scr{height:100%;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;background:#000}
+.set{background:#f3f4f8;color:#1a1c22;padding:10px;font-size:clamp(9px,1.5vw,12px);line-height:1.4}
+.set b{display:block;font-size:1.25em;margin-bottom:8px}
+.row{background:#fff;border-radius:10px;padding:7px 9px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sw{width:28px;height:16px;border-radius:9px;background:#3e6df5;position:relative;flex:none}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.row small{color:#666;display:block}
+.term{background:#000;color:#d9e1ff;font:clamp(9px,1.45vw,12px)/1.5 var(--mono);padding:10px;overflow:hidden;white-space:pre}
+.term .p{color:#7fe3a0}.term .o{color:#9aa3bd}.term .k{color:#f4d35e}
+.cap{margin-top:12px;font:13px var(--mono);color:var(--dim);text-align:center}
+.prog{display:flex;align-items:center;gap:12px;margin-top:18px;font:13px var(--mono);color:var(--dim)}
+.bar{flex:1;height:12px;border:1px solid var(--line);background:#fff}
+.bar i{display:block;height:100%;width:0;background:var(--hatch),var(--hl);transition:width .3s}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-block:1px solid var(--line)}
+.scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(16px,4vw);max-width:1040px;margin:0 auto;scrollbar-width:none}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:6px 11px;border:1px solid transparent}
+.scroll a:hover,.scroll a:focus-visible{border-color:var(--line);background:#fff;outline:none}
+/* sections */
+section{padding-block:clamp(28px,5vw,52px)}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+.intro .glass{padding:16px 18px;background:#fff}
+.intro h3{margin:0 0 4px;font:600 13px var(--mono);color:var(--dim)}
+.ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+label{font-size:14px;color:var(--dim);display:block;margin-bottom:6px}
+input[type=text]{width:100%;font:16px var(--mono);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:0;padding:11px 13px;min-height:46px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.step{padding:clamp(18px,3vw,28px);padding-top:calc(clamp(18px,3vw,28px) + 14px);margin-top:22px;position:relative;box-shadow:6px 6px 0 rgba(0,0,0,.08)}
+.step::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:var(--hatch);border-bottom:1px solid var(--line)}
+.sh{display:flex;gap:14px;align-items:flex-start}
+.num{flex:none;width:44px;height:44px;display:grid;place-items:center;font:800 18px var(--mono);background:var(--ink);color:#fff}
+.sh h2{font-size:clamp(20px,3vw,25px);margin:6px 0 2px}
+.done{margin-left:auto;flex:none;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;padding:0 14px;min-height:44px;cursor:pointer}
+.done:hover{background:var(--ink);color:#fff}
+.done[aria-pressed=true]{color:#fff;background:var(--ink);font-weight:700}
+@media(max-width:520px){.sh{flex-wrap:wrap}.done{margin-left:58px}}
+ol,ul{padding-left:1.3em;margin:8px 0}li{margin:5px 0}
+.code{position:relative;margin:12px 0;background:#fff;border:1px solid var(--line)}
+.code pre{margin:0;padding:14px 16px;padding-right:86px;font:14.5px/1.6 var(--mono);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.code.say pre{font-family:inherit;font-size:15px}
+.code .lbl{display:block;padding:8px 16px 0;font:12.5px var(--mono);color:var(--dim)}
+.cp{position:absolute;top:8px;right:8px;font:inherit;font-size:14px;font-weight:700;color:#fff;background:var(--ink);border:1px solid var(--ink);border-radius:0;min-width:64px;min-height:40px;padding:0 12px;cursor:pointer}
+.cp:hover{background:#fff;color:var(--ink)}
+.cp.ok{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
+.v{background:var(--hl);font-weight:700;padding:0 2px}
+.see{margin-top:12px;padding:12px 16px;background:#eef6ef;border:1px solid var(--soft);border-left:3px solid var(--ok)}
+.see b{color:var(--ok)}
+.see pre{margin:6px 0 0;font:13.5px/1.55 var(--mono);color:#1f4d33;white-space:pre-wrap;overflow-wrap:anywhere}
+.warn{margin-top:12px;padding:12px 16px;background:#fbf5d8;border:1px solid var(--soft);border-left:3px solid #c9a227}
+.warn b{color:#8a6a00}
+.badge{display:inline-flex;align-items:center;gap:5px;font:600 12.5px var(--mono);padding:2px 8px;border:1px solid var(--line);background:#fff;vertical-align:1px;white-space:nowrap}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%}
+.unk::before{background:#e6a100}
+.chk::before{background:#2e9e5b}
+.unk{background:var(--pink)}
+kbd{font:.9em var(--mono);padding:1px 6px;background:#fff;border:1px solid var(--line)}
+.path{background:var(--hl);font-weight:600;padding:0 3px}
+/* mistakes */
+.mist{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:16px}
+.mist .glass{padding:16px 18px;background:#fff}
+.mist h3{margin:0 0 8px;font-size:16px}
+.bad,.good{display:block;font:14px/1.5 var(--mono);padding:7px 10px;margin-top:6px;overflow-wrap:anywhere;border:1px solid var(--soft)}
+.bad{background:#fbe9e7;color:#9c2f29;text-decoration:line-through;text-decoration-color:#c8403a}
+.good{background:#eef6ef;color:#1f4d33}
+.bad::before{content:"틀림 ";font-family:Pretendard,sans-serif;font-weight:700;text-decoration:none;display:inline-block;margin-right:6px}
+.good::before{content:"맞음 ";font-family:Pretendard,sans-serif;font-weight:700;margin-right:6px}
+.lim{display:grid;gap:12px;margin-top:16px}
+.lim .glass{padding:16px 18px;background:#fff}
+.lim h3{margin:0 0 4px;font-size:17px}
+.sect{display:inline-flex;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--dim);margin-bottom:6px}
+.sect::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ink)}
+footer{padding:28px 0 90px;color:var(--dim);font-size:14px;border-top:1px solid var(--line);background:var(--card);margin-top:20px}
+footer ul{padding-left:1.1em}
+.maker{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:9;font:12.5px var(--mono);padding:7px 12px;background:var(--card);border:1px solid var(--line);color:var(--dim)}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="wrap"><span class="dot"></span><span>태블릿 Claude 설치 안내</span><span class="tag"><i></i>왕초보용</span></div></div>
+<header class="wrap hero">
+  <div>
+    <h1>PC 없이 태블릿 혼자서<br><mark>Claude로 앱 조작하기</mark></h1>
+    <p class="lead">안드로이드 태블릿 한 대에 Termux, Claude Code, Phone Harness를 깔고, Claude에게 말로 시키면 태블릿 앱을 대신 눌러 주게 만드는 방법입니다. 위에서부터 순서대로 복사해서 붙여넣기만 하면 됩니다.</p>
+    <div class="chips">
+      <span class="chip"><i style="background:#2e9e5b"></i>실제 성공: 2026년 12월, Galaxy Tab S10 FE</span>
+      <span class="chip"><i style="background:#3e6df5"></i>단계 10개 + 실수 모음</span>
+      <span class="chip"><i style="background:#e66b9a"></i>명령마다 복사 버튼</span>
+    </div>
+    <div class="prog" aria-live="polite"><span id="pt">0 / 10 단계 완료</span><div class="bar"><i id="pb"></i></div></div>
+  </div>
+  <figure style="margin:0">
+    <div class="tab" role="img" aria-label="태블릿 분할 화면: 왼쪽은 무선 디버깅 설정, 오른쪽은 Termux에서 adb 연결이 된 모습">
+      <div class="scr">
+        <div class="set">
+          <b>무선 디버깅</b>
+          <div class="row"><span>사용 중</span><span class="sw"></span></div>
+          <div class="row"><span>IP 주소 및 포트<small>192.168.0.10:37215</small></span></div>
+          <div class="row"><span>페어링 코드로 기기 페어링<small>코드 482913 · 포트 41877</small></span></div>
+          <div class="row"><span>페어링된 기기<small>u0_a123@localhost</small></span></div>
+        </div>
+        <div class="term"><span class="p">~ $</span> adb connect localhost:37215
+<span class="o">connected to localhost:37215</span>
+<span class="p">~ $</span> adb devices
+<span class="o">List of devices attached
+localhost:37215  device</span>
+<span class="p">~ $</span> claude
+<span class="k">&gt; phone-harness로 설정 앱
+  열어서 배터리 확인해줘</span></div>
+      </div>
+    </div>
+    <figcaption class="cap">설정 화면과 Termux를 분할 화면으로 띄워 놓고 진행해요 (그림 속 숫자는 예시)</figcaption>
+  </figure>
+</header>
+
+<nav aria-label="목차"><div class="scroll">
+  <a href="#ready">준비물</a><a href="#s1">1 Termux</a><a href="#s2">2 업데이트</a><a href="#s3">3 도구 설치</a><a href="#s4">4 Claude Code</a><a href="#s5">5 로그인</a><a href="#s6">6 무선 디버깅</a><a href="#s7">7 페어링·연결</a><a href="#s8">8 Phone Harness</a><a href="#s9">9 허락 줄이기</a><a href="#s10">10 다시 쓸 때</a><a href="#oops">자주 하는 실수</a><a href="#limits">한계</a><a href="#src">출처</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="ready">
+  <h2>시작하기 전에</h2>
+  <div class="intro">
+    <div class="glass"><h3>필요한 것</h3>안드로이드 11 이상 태블릿, 와이파이 연결, Claude 유료 구독(Pro 이상) 계정.</div>
+    <div class="glass"><h3>입력하는 곳</h3>명령은 전부 <b>Termux</b> 앱에 붙여넣어요. Claude 앱 대화창이 아니에요.</div>
+    <div class="glass"><h3>붙여넣는 법</h3>Termux 화면을 <b>길게 누르고 Paste</b>를 누르세요. <kbd>Ctrl</kbd>+<kbd>V</kbd>는 안 돼요. 붙인 뒤 엔터.</div>
+    <div class="glass"><h3>한 번에 하나씩</h3>복사 버튼 한 번 = 붙여넣기 한 번. 끝날 때까지(다시 <code>~ $</code>가 보일 때까지) 기다린 뒤 다음으로.</div>
+  </div>
+  <div class="glass step" style="margin-top:14px">
+    <h3 style="margin-top:0">내 포트 번호 넣기 (7단계에서 확인한 뒤 적어도 돼요)</h3>
+    <p style="color:var(--dim);font-size:15px">여기에 적으면 아래 명령들의 노란 숫자가 내 번호로 바뀌어서 그대로 복사하면 됩니다. 이 브라우저에만 저장돼요.</p>
+    <div class="ports">
+      <div><label for="pp">페어링 포트 (페어링 코드 창에 보이는 포트)</label><input type="text" id="pp" inputmode="numeric" placeholder="예: 41877"></div>
+      <div><label for="cn">연결 포트 (무선 디버깅 화면 'IP 주소 및 포트'의 포트)</label><input type="text" id="cn" inputmode="numeric" placeholder="예: 37215"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s1" class="glass step">
+  <div class="sh"><span class="num">1</span><div><h2>Termux 설치 (Play 스토어판 말고 GitHub판)</h2></div><button class="done" data-s="1" aria-pressed="false">완료</button></div>
+  <p>Play 스토어 Termux는 오래돼서 안 맞아요. 이미 깔려 있으면 <b>먼저 삭제</b>하세요.</p>
+  <ol>
+    <li>크롬에서 <a href="https://github.com/termux/termux-app/releases">github.com/termux/termux-app/releases</a> 열기</li>
+    <li>안정판 <b>v0.118.3</b>을 찾아 아래쪽 <b>Assets</b>를 펼치고, 이름에 <b>arm64-v8a</b>가 들어간 <code>.apk</code> 파일을 누르기</li>
+    <li>다운로드가 끝나면 크롬 다운로드에서 apk 열기 → <b>"이 출처 허용"</b> 켜기 → 설치</li>
+    <li>Play 프로텍트 경고가 뜨면 <b>"무시하고 설치"</b>(또는 "자세히" 안의 설치)를 누르기</li>
+  </ol>
+  <div class="see"><b>성공하면 이렇게 보여요</b><br>Termux를 열면 검은 화면에 "Welcome to Termux!" 안내가 나오고 맨 아래에 <code>~ $</code>가 깜빡여요.</div>
+</section>
+
+<section id="s2" class="glass step">
+  <div class="sh"><span class="num">2</span><div><h2>Termux 업데이트하고 저장소 허용</h2></div><button class="done" data-s="2" aria-pressed="false">완료</button></div>
+  <div class="code"><pre>pkg update &amp;&amp; pkg upgrade -y</pre></div>
+  <p>중간에 <code>(Y/I/N/O/D/Z)</code> 같은 질문이 나오면 <kbd>y</kbd> 입력하고 엔터. 몇 번 나올 수 있어요.</p>
+  <div class="code"><pre>termux-setup-storage</pre></div>
+  <p>파일 접근 허용 창이 뜨면 <b>허용</b>.</p>
+  <div class="see"><b>성공하면 이렇게 보여요</b><br>글자가 한참 지나간 뒤 다시 <code>~ $</code>가 나오고, 빨간 Error 없이 끝나요.</div>
+</section>
+
+<section id="s3" class="glass step">
+  <div class="sh"><span class="num">3</span><div><h2>Node, Python, ADB 설치</h2></div><button class="done" data-s="3" aria-pressed="false">완료</button></div>
+  <div class="code"><pre>pkg install -y nodejs-lts python android-tools</pre></div>
+  <p>끝나면 하나씩 확인해요. 한 줄씩 따로 붙여넣으세요.</p>
+  <div class="code"><pre>node -v</pre></div>
+  <div class="code"><pre>python --version</pre></div>
+  <div class="code"><pre>adb version</pre></div>
+  <div class="see"><b>성공하면 이렇게 보여요</b> (숫자는 달라도 괜찮아요)<pre>v24.x.x
+Python 3.x.x
+Android Debug Bridge version 1.0.41</pre></div>
+</section>
+
+<section id="s4" class="glass step">
+  <div class="sh"><span class="num">4</span><div><h2>Claude Code 설치 (2.1.112 버전으로)</h2></div><button class="done" data-s="4" aria-pressed="false">완료</button></div>
+  <p>최신판(2.1.113부터)은 Termux에서 <code>native binary not installed</code> 오류로 실행이 안 돼요 <span class="badge chk">이슈로 확인됨</span>. 그래서 바로 전 버전인 <b>2.1.112</b>를 깝니다.</p>
+  <div class="code"><pre>npm install -g @anthropic-ai/claude-code@2.1.112 --allow-scripts=@anthropic-ai/claude-code</pre></div>
+  <div class="code"><pre>claude --version</pre></div>
+  <p>자동 업데이트가 최신판으로 올려 버리지 않게 꺼 둡니다.</p>
+  <div class="code"><pre>echo 'export DISABLE_AUTOUPDATER=1' &gt;&gt; ~/.bashrc &amp;&amp; source ~/.bashrc</pre></div>
+  <div class="see"><b>성공하면 이렇게 보여요</b><pre>2.1.112 (Claude Code)</pre></div>
+  <div class="warn"><b>주의</b> <code>npm update -g</code>는 절대 하지 마세요. 실수로 최신판이 됐다면 위의 <code>npm install ...@2.1.112</code> 명령을 그대로 다시 붙여넣으면 돌아와요.</div>
+</section>
+
+<section id="s5" class="glass step">
+  <div class="sh"><span class="num">5</span><div><h2>Claude 로그인</h2></div><button class="done" data-s="5" aria-pressed="false">완료</button></div>
+  <div class="code"><pre>claude</pre></div>
+  <ol>
+    <li>테마 고르는 화면: 그냥 <kbd>엔터</kbd></li>
+    <li>로그인 방식: <b>Claude account with subscription</b> 선택</li>
+    <li>브라우저가 열리면 로그인 → <b>승인</b></li>
+    <li>화면에 나온 <b>코드를 복사</b> → Termux로 돌아와 길게 눌러 Paste → 엔터</li>
+    <li>안내 화면은 <kbd>엔터</kbd>, 폴더 신뢰(trust) 질문은 <b>Yes</b></li>
+  </ol>
+  <div class="see"><b>성공하면 이렇게 보여요</b><br>Claude Code 화면 아래에 <code>&gt;</code> 입력 칸이 생겨요. 여기에 한국어로 말하면 Claude가 답해요.</div>
+</section>
+
+<section id="s6" class="glass step">
+  <div class="sh"><span class="num">6</span><div><h2>무선 디버깅 켜기</h2></div><button class="done" data-s="6" aria-pressed="false">완료</button></div>
+  <ol>
+    <li><span class="path">설정 › 태블릿 정보 › 소프트웨어 정보</span>에서 <b>빌드번호를 7번</b> 연속 터치 → 개발자 모드 켜짐</li>
+    <li>삼성은 <span class="path">설정 › 보안 및 개인정보 보호 › 보안 위험 자동 차단</span>이 켜져 있으면 무선 디버깅이 잠겨요. 이걸 <b>끄기</b></li>
+    <li><span class="path">설정 › 개발자 옵션 › 무선 디버깅</span> 켜기 → "이 네트워크에서 허용" <b>허용</b></li>
+    <li>화면을 <b>분할 화면</b>으로: 한쪽은 설정(무선 디버깅), 한쪽은 Termux. 다른 앱으로 넘어가면 페어링 창이 닫혀요</li>
+  </ol>
+  <div class="warn"><b>주의</b> '보안 위험 자동 차단'을 끄면 태블릿 보호가 약해져요. 다 쓰고 나면 무선 디버깅은 꺼 두세요.</div>
+  <div class="see"><b>성공하면 이렇게 보여요</b><br>무선 디버깅 화면에 "IP 주소 및 포트"와 "페어링 코드로 기기 페어링" 메뉴가 보여요.</div>
+</section>
+
+<section id="s7" class="glass step">
+  <div class="sh"><span class="num">7</span><div><h2>페어링하고 연결하기</h2></div><button class="done" data-s="7" aria-pressed="false">완료</button></div>
+  <h3>① 페어링 (처음 한 번만)</h3>
+  <p>무선 디버깅 화면에서 <b>페어링 코드로 기기 페어링</b>을 누르면 6자리 코드와 포트가 나와요. IP 주소 대신 꼭 <b>localhost</b>를 쓰세요. IP로 하면 <code>protocol fault</code>로 실패해요.</p>
+  <div class="code"><pre>adb pair localhost:<span class="v" data-p="pp">41877</span></pre></div>
+  <p>코드를 물어보면 6자리 페어링 코드를 입력하고 엔터.</p>
+  <div class="see"><b>성공하면 이렇게 보여요</b><pre>Successfully paired to localhost:41877</pre>설정 쪽 "페어링된 기기"에 <code>u0_...@localhost</code> 같은 이름이 생겨요.</div>
+  <h3>② 연결</h3>
+  <p>연결할 때는 페어링 포트가 아니라, 무선 디버깅 화면 위쪽 <b>"IP 주소 및 포트"</b>의 콜론(:) 뒤 숫자를 써요.</p>
+  <div class="code"><pre>adb connect localhost:<span class="v" data-p="cn">37215</span></pre></div>
+  <div class="code"><pre>adb devices</pre></div>
+  <div class="see"><b>성공하면 이렇게 보여요</b><pre>List of devices attached
+localhost:37215    device</pre></div>
+  <div class="warn"><b>알아 두기</b> 연결 포트는 무선 디버깅을 껐다 켜거나 재부팅하면 <b>바뀌어요</b>. 그때는 새 포트로 connect만 다시 하면 되고, 페어링은 다시 안 해도 돼요.</div>
+</section>
+
+<section id="s8" class="glass step">
+  <div class="sh"><span class="num">8</span><div><h2>Phone Harness 설치 (Claude에게 시키기)</h2></div><button class="done" data-s="8" aria-pressed="false">완료</button></div>
+  <p>공식 안내도 Claude에게 설치를 맡기는 방식을 권해요. Termux에서 <code>claude</code>를 실행하고, <code>&gt;</code> 칸에 아래 문장을 붙여넣으세요.</p>
+  <div class="code say"><span class="lbl">Claude에게 보낼 말</span><pre>Install phone-harness (github.com/ShawnPana/phone-harness) following its install.md. This is Termux on Android, so adapt if uv or Python 3.12 is not available. Register the skill, set platform to android, and run phone-harness doctor. The device is already connected via adb at localhost:<span class="v" data-p="cn">37215</span>. Explain each step to me in Korean.</pre></div>
+  <p>Claude가 명령을 실행해도 되냐고 물으면 내용을 보고 <b>Yes</b>. 실제로는 이렇게 진행됐어요.</p>
+  <ul>
+    <li>uv와 Python 3.12가 없어서 <code>pip install phone-harness</code>로 설치 (v0.3.3)</li>
+    <li><code>phone-harness config set platform android</code></li>
+    <li><code>~/.claude/skills/phone-harness/SKILL.md</code>에 스킬 등록</li>
+    <li><code>phone-harness doctor</code> 결과 all clear</li>
+  </ul>
+  <div class="see"><b>성공하면 이렇게 보여요</b><br>doctor 결과에 문제 항목 없이 all clear(모두 통과)라고 나오고, Claude가 한국어로 완료를 알려 줘요.</div>
+</section>
+
+<section id="s9" class="glass step">
+  <div class="sh"><span class="num">9</span><div><h2>매번 허락 묻는 것 줄이기</h2></div><button class="done" data-s="9" aria-pressed="false">완료</button></div>
+  <p>앱을 조작할 때마다 "실행해도 돼요?"를 물어서 번거로워요. phone-harness와 adb 명령만 미리 허락해 둡니다. Claude에게 이렇게 말하세요.</p>
+  <div class="code say"><span class="lbl">Claude에게 보낼 말</span><pre>~/.claude/settings.json 의 permissions.allow 에 "Bash(phone-harness:*)" 와 "Bash(adb:*)" 를 추가해줘. 기존 설정은 그대로 유지해줘.</pre></div>
+  <p>끝나면 Claude를 껐다 켜야 적용돼요.</p>
+  <div class="code"><pre>/exit</pre></div>
+  <div class="code"><pre>claude</pre></div>
+  <div class="warn"><b>비추천</b> <code>--dangerously-skip-permissions</code>(모든 허락 생략)는 쓰지 마세요. 실수로 엉뚱한 명령까지 그냥 실행돼요.</div>
+  <div class="see"><b>성공하면 이렇게 보여요</b><br>phone-harness로 앱을 조작할 때 허락 질문 없이 바로 진행돼요.</div>
+</section>
+
+<section id="s10" class="glass step">
+  <div class="sh"><span class="num">10</span><div><h2>다음에 다시 쓸 때</h2></div><button class="done" data-s="10" aria-pressed="false">완료</button></div>
+  <ol>
+    <li>Termux 열고 연결 상태 확인</li>
+  </ol>
+  <div class="code"><pre>adb devices</pre></div>
+  <ol start="2">
+    <li><code>device</code>가 안 보이면: 무선 디버깅 켜기 → 새 포트 확인 → 연결</li>
+  </ol>
+  <div class="code"><pre>adb connect localhost:<span class="v" data-p="cn">37215</span></pre></div>
+  <ol start="3"><li>Claude 실행</li></ol>
+  <div class="code"><pre>claude</pre></div>
+  <ol start="4"><li><code>&gt;</code> 칸에 "phone-harness로 ..." 하고 시키기. 멈추고 싶으면 <kbd>ESC</kbd></li></ol>
+  <div class="code say"><span class="lbl">시키는 말 예시</span><pre>phone-harness로 설정 앱을 열어서 배터리 잔량을 확인해줘</pre></div>
+  <h3>끝낼 때</h3>
+  <p><code>/exit</code>로 Claude 종료 → <code>exit</code>로 Termux 종료 → 설정에서 <b>무선 디버깅 끄기</b>.</p>
+</section>
+
+<section id="oops">
+  <h2>자주 하는 실수</h2>
+  <p style="color:var(--dim)">안 되면 먼저 여기부터 보세요. 대부분 이 중 하나예요.</p>
+  <div class="mist">
+    <div class="glass"><h3>띄어쓰기가 빠짐</h3><span class="bad">npm install -g@anthropic-ai/claude-code@2.1.112</span><span class="good">npm install -g @anthropic-ai/claude-code@2.1.112</span></div>
+    <div class="glass"><h3>npm 뒤 install의 i가 빠짐</h3><span class="bad">npm nstall -g ...</span><span class="good">npm install -g ...</span></div>
+    <div class="glass"><h3>Ctrl+V로 붙여넣기</h3>Termux에서는 안 돼요. 화면을 <b>길게 눌러 Paste</b>.</div>
+    <div class="glass"><h3>명령 두 개를 한 줄에 붙임</h3><span class="bad">node -vpython --version</span><span class="good">node -v</span><span class="good">python --version</span>한 줄씩 따로 붙여넣고 엔터.</div>
+    <div class="glass"><h3>페어링 포트로 connect</h3>connect는 무선 디버깅 화면 위 <b>"IP 주소 및 포트"</b>의 포트예요. 페어링 창 포트가 아니에요.</div>
+    <div class="glass"><h3>Claude 앱 대화창에 입력</h3>명령은 전부 <b>Termux</b>에 입력해요. Claude 앱이나 웹 채팅에 붙이면 실행되지 않아요.</div>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>알아 둘 한계</h2>
+  <div class="lim">
+    <div class="glass"><h3>한글 입력이 안 돼요</h3>Claude가 앱에 한글을 직접 쳐 넣지 못해요. ADBKeyboard라는 앱을 쓰면 될 수도 있어요 <span class="badge unk">확인 안 됨</span></div>
+    <div class="glass"><h3>잠금 해제는 직접</h3>화면이 잠기면 사람이 풀어 줘야 해요.</div>
+    <div class="glass"><h3>Termux가 꺼질 수 있어요</h3>오래 다른 앱을 쓰면 안드로이드가 Termux를 백그라운드에서 종료할 수 있어요. 그러면 다시 열고 10단계부터.</div>
+    <div class="glass"><h3>옛 버전이 언젠가 막힐 수 있어요 <span class="badge unk">확인 안 됨</span></h3>2.1.112가 계속 쓸 수 있을지는 알 수 없어요. 막히면 대안은 두 가지예요: Termux 안에 우분투를 까는 <b>proot-distro</b> 방식, 또는 <b>PC에 Claude Code + Phone Harness</b>를 깔고 태블릿을 연결하는 방식.</div>
+    <div class="glass"><h3>사용량은 구독과 같이 써요</h3>태블릿에서 쓴 만큼 Claude 앱·웹과 같은 구독 사용 한도에서 빠져요.</div>
+  </div>
+</section>
+
+</main>
+
+<footer id="src"><div class="wrap">
+  <span class="sect">출처</span>
+  <ul>
+    <li><a href="https://github.com/termux/termux-app/releases">Termux 공식 릴리스 (GitHub)</a></li>
+    <li><a href="https://github.com/ShawnPana/phone-harness">Phone Harness (GitHub)</a></li>
+    <li><a href="https://claudeissues.com/issue/50270-v2-1-113-broken-on-termux-android-native-binary-requires-glibc-no-js-fallback">2.1.113부터 Termux에서 실행 안 되는 문제 (이슈 #50270)</a></li>
+    <li><a href="https://cosyra.com/guides/claude-code-termux-fix.html">Claude Code Termux 해결 가이드 (cosyra)</a></li>
+  </ul>
+  <p>이 안내는 2026년 12월 Galaxy Tab S10 FE에서 실제로 해 본 순서예요. 기기·버전에 따라 메뉴 이름이나 화면이 조금 다를 수 있어요. 페이지 속 포트·코드·IP 숫자는 모두 예시예요.</p>
+</div></footer>
+
+<div class="maker">만든이: 김지희</div>
+
+<script>
+{
+  const S = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v) } catch (e) {} };
+  const G = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
+  const def = { pp: '41877', cn: '37215' };
+
+  // copy buttons
+  document.querySelectorAll('.code').forEach(box => {
+    const b = document.createElement('button');
+    b.className = 'cp'; b.type = 'button'; b.textContent = '복사';
+    b.setAttribute('aria-label', '명령 복사');
+    b.addEventListener('click', async () => {
+      const t = box.querySelector('pre').textContent;
+      let ok = false;
+      try { await navigator.clipboard.writeText(t); ok = true } catch (e) {
+        try { const r = document.createRange(); r.selectNodeContents(box.querySelector('pre')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); ok = document.execCommand('copy') } catch (e2) {}
+      }
+      b.textContent = ok ? '복사됨' : '길게 눌러 복사';
+      b.classList.toggle('ok', ok);
+      setTimeout(() => { b.textContent = '복사'; b.classList.remove('ok') }, 1600);
+    });
+    box.appendChild(b);
+  });
+
+  // port fields
+  const fill = id => {
+    const raw = document.getElementById(id).value.replace(/\D/g, '');
+    const val = raw || def[id];
+    document.querySelectorAll('[data-p="' + id + '"]').forEach(s => s.textContent = val);
+    S('tg_' + id, raw);
+  };
+  ['pp', 'cn'].forEach(id => {
+    const el = document.getElementById(id);
+    const saved = G('tg_' + id);
+    if (saved) el.value = saved;
+    el.addEventListener('input', () => fill(id));
+    fill(id);
+  });
+
+  // step done toggles
+  const btns = [...document.querySelectorAll('.done')];
+  let done = [];
+  try { done = JSON.parse(G('tg_done') || '[]') } catch (e) {}
+  const draw = () => {
+    btns.forEach(b => {
+      const on = done.includes(b.dataset.s);
+      b.setAttribute('aria-pressed', on);
+      b.textContent = on ? '완료함' : '완료';
+    });
+    document.getElementById('pt').textContent = done.length + ' / 10 단계 완료';
+    document.getElementById('pb').style.width = done.length * 10 + '%';
+  };
+  btns.forEach(b => b.addEventListener('click', () => {
+    const s = b.dataset.s;
+    done = done.includes(s) ? done.filter(x => x !== s) : [...done, s];
+    S('tg_done', JSON.stringify(done));
+    draw();
+  }));
+  draw();
+}
+</script>
+</body>
+</html>
