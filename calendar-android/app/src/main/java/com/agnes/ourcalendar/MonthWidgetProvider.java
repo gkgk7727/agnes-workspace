@@ -28,7 +28,7 @@ public class MonthWidgetProvider extends AppWidgetProvider {
     private static final int[] DAY = {R.id.day_0, R.id.day_1, R.id.day_2, R.id.day_3, R.id.day_4, R.id.day_5, R.id.day_6};
     private static final int[] EV = {R.id.ev_0, R.id.ev_1, R.id.ev_2, R.id.ev_3, R.id.ev_4, R.id.ev_5, R.id.ev_6};
     private static final int[] USER_COLORS = {
-            Color.parseColor("#4F46E5"), Color.parseColor("#9333EA"), Color.parseColor("#0284C7")
+            Color.parseColor("#818CF8"), Color.parseColor("#C084FC"), Color.parseColor("#38BDF8")
     };
 
     @Override
@@ -109,8 +109,8 @@ public class MonthWidgetProvider extends AppWidgetProvider {
                 LocalDate day = cursor;
                 boolean inMonth = day.getMonthValue() == ym.getMonthValue();
                 row.setTextViewText(DAY[d], String.valueOf(day.getDayOfMonth()));
-                int dayColor = d == 0 ? Color.parseColor("#C8403A") : d == 6 ? Color.parseColor("#2F5DA8") : Color.parseColor("#161616");
-                if (!inMonth) dayColor = Color.parseColor("#B5B2A8");
+                int dayColor = d == 0 ? Color.parseColor("#F87171") : d == 6 ? Color.parseColor("#60A5FA") : Color.parseColor("#F2F2F2");
+                if (!inMonth) dayColor = Color.parseColor("#55555C");
                 row.setTextColor(DAY[d], dayColor);
                 row.setInt(CELL[d], "setBackgroundResource", day.equals(today) ? R.drawable.cell_today : R.drawable.cell_bg);
 

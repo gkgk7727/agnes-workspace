@@ -24,7 +24,7 @@ public class WidgetListService extends RemoteViewsService {
         private static final String[] WEEK = {"월", "화", "수", "목", "금", "토", "일"};
         // 웹앱과 같은 사람별 색 (공주 / 곰 / 우리)
         private static final int[] USER_COLORS = {
-                Color.parseColor("#6366F1"), Color.parseColor("#A855F7"), Color.parseColor("#0EA5E9")
+                Color.parseColor("#818CF8"), Color.parseColor("#C084FC"), Color.parseColor("#38BDF8")
         };
 
         private final Context context;
@@ -69,8 +69,8 @@ public class WidgetListService extends RemoteViewsService {
                 else if (row.day.equals(today.plusDays(1))) label += "  내일";
                 v.setTextViewText(R.id.item_header, label);
                 int dow = row.day.getDayOfWeek().getValue();
-                v.setTextColor(R.id.item_header, dow == 7 ? Color.parseColor("#C8403A")
-                        : dow == 6 ? Color.parseColor("#2F5DA8") : Color.parseColor("#6E6C66"));
+                v.setTextColor(R.id.item_header, dow == 7 ? Color.parseColor("#F87171")
+                        : dow == 6 ? Color.parseColor("#60A5FA") : Color.parseColor("#9A978F"));
             } else {
                 v.setViewVisibility(R.id.item_header, View.GONE);
                 v.setViewVisibility(R.id.item_event, View.VISIBLE);

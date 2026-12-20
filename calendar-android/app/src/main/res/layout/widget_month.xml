@@ -21,7 +21,7 @@
             android:contentDescription="이전 달"
             android:gravity="center"
             android:text="‹"
-            android:textColor="#161616"
+            android:textColor="#F2F2F2"
             android:textSize="18sp" />
 
         <TextView
@@ -31,7 +31,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:maxLines="1"
-            android:textColor="#161616"
+            android:textColor="#F2F2F2"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -44,7 +44,7 @@
             android:contentDescription="다음 달"
             android:gravity="center"
             android:text="›"
-            android:textColor="#161616"
+            android:textColor="#F2F2F2"
             android:textSize="18sp" />
 
         <TextView
@@ -55,7 +55,7 @@
             android:contentDescription="새로고침"
             android:gravity="center"
             android:text="↻"
-            android:textColor="#161616"
+            android:textColor="#F2F2F2"
             android:textSize="16sp" />
     </LinearLayout>
 
@@ -71,19 +71,19 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="일" android:textColor="#C8403A" android:textSize="11sp" />
+            android:gravity="center" android:fontFamily="monospace" android:text="일" android:textColor="#F87171" android:textSize="11sp" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="월" android:textColor="#6E6C66" android:textSize="11sp" />
+            android:gravity="center" android:fontFamily="monospace" android:text="월" android:textColor="#9A978F" android:textSize="11sp" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="화" android:textColor="#6E6C66" android:textSize="11sp" />
+            android:gravity="center" android:fontFamily="monospace" android:text="화" android:textColor="#9A978F" android:textSize="11sp" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="수" android:textColor="#6E6C66" android:textSize="11sp" />
+            android:gravity="center" android:fontFamily="monospace" android:text="수" android:textColor="#9A978F" android:textSize="11sp" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="목" android:textColor="#6E6C66" android:textSize="11sp" />
+            android:gravity="center" android:fontFamily="monospace" android:text="목" android:textColor="#9A978F" android:textSize="11sp" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="금" android:textColor="#6E6C66" android:textSize="11sp" />
+            android:gravity="center" android:fontFamily="monospace" android:text="금" android:textColor="#9A978F" android:textSize="11sp" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="토" android:textColor="#2F5DA8" android:textSize="11sp" />
+            android:gravity="center" android:fontFamily="monospace" android:text="토" android:textColor="#60A5FA" android:textSize="11sp" />
     </LinearLayout>
 
     <LinearLayout
