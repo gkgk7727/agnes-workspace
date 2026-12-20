@@ -47,7 +47,7 @@ jobs:
       - name: 파일 이름 정리
         run: |
           mkdir -p out
-          cp calendar-android/app/build/outputs/apk/release/app-release.apk "out/우리의캘린더_v${{ github.run_number }}.apk"
+          cp calendar-android/app/build/outputs/apk/release/app-release.apk "out/OurCalendar_v${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
