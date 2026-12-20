@@ -25,13 +25,26 @@
 
         <receiver
             android:name=".CalendarWidgetProvider"
-            android:exported="false">
+            android:exported="false"
+            android:label="우리의 캘린더 · 목록">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MonthWidgetProvider"
+            android:exported="false"
+            android:label="우리의 캘린더 · 달력">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_month_info" />
         </receiver>
 
         <service

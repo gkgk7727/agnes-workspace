@@ -77,7 +77,7 @@ public class WidgetListService extends RemoteViewsService {
                 int u = 1;
                 try { u = Integer.parseInt(row.event.user); } catch (Exception ignored) {}
                 if (u < 1 || u > 3) u = 1;
-                v.setTextColor(R.id.item_dot, USER_COLORS[u - 1]);
+                v.setInt(R.id.item_dot, "setColorFilter", USER_COLORS[u - 1]);
                 v.setTextViewText(R.id.item_title, row.event.title);
                 String who = names.optString(String.valueOf(u), "");
                 String note = row.note == null ? "" : row.note;

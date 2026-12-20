@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">우리의 캘린더</string>
-    <string name="widget_desc">같이 보는 일정을 2주치 보여줘요</string>
+    <string name="widget_desc">목록: 같이 보는 일정을 2주치 보여줘요</string>
+    <string name="widget_month_desc">달력: 한 달 전체를 칸으로 보여줘요</string>
 </resources>

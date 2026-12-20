@@ -41,7 +41,11 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context context) {
-        WorkManager.getInstance(context).cancelUniqueWork(PERIODIC);
+        int[] month = AppWidgetManager.getInstance(context)
+                .getAppWidgetIds(new ComponentName(context, MonthWidgetProvider.class));
+        if (month == null || month.length == 0) {
+            WorkManager.getInstance(context).cancelUniqueWork(PERIODIC);
+        }
     }
 
     @Override
@@ -69,6 +73,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
 
     /** 저장된 값으로 모든 위젯을 다시 그린다 (네트워크 안 씀). */
     static void renderAll(Context context) {
+        MonthWidgetProvider.renderAll(context);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, CalendarWidgetProvider.class));
         if (ids == null || ids.length == 0) return;
