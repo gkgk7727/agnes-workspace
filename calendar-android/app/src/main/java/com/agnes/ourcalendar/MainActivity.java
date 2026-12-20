@@ -84,15 +84,24 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0A0A1F"));
-        // 안드로이드 15부터 화면이 상태바 밑까지 그려지므로 그만큼 비워 둔다
+        // 웹뷰는 자기 여백(padding)을 무시하므로, 바깥 틀에 상태바·내비게이션바·키보드 높이만큼 여백을 준다.
+        // 폰마다 상태바 높이가 달라도 실제 값을 받아 맞추므로 기종과 상관없이 잘리지 않는다.
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.setBackgroundColor(Color.parseColor("#0A0A1F"));
+        frame.addView(web, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         if (android.os.Build.VERSION.SDK_INT >= 30) {
-            web.setOnApplyWindowInsetsListener((v, insets) -> {
-                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+            getWindow().setDecorFitsSystemWindows(false);
+            frame.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                 return WindowInsets.CONSUMED;
             });
+        } else {
+            frame.setFitsSystemWindows(true);
         }
-        setContentView(web);
+        setContentView(frame);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
