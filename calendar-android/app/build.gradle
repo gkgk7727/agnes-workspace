@@ -10,8 +10,8 @@ android {
         applicationId 'com.agnes.ourcalendar'
         minSdk 29
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
+        versionName "1.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
     }
 
     // 서명 열쇠는 GitHub 비밀값(Secrets)에서만 받는다. 저장소에는 열쇠 파일을 두지 않는다.
