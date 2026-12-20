@@ -355,33 +355,68 @@ function Editor({
     }
   }
 
-  const runSearch = async () => {
-    const q = f.title.trim()
-    if (!q) return setSearchErr('제목을 먼저 적어 주세요.')
-    setSearching(true)
-    setSearchErr('')
-    setHits(null)
-    try {
-      const r = await searchBooks(q)
-      setHits(r)
-      if (!r.length) setSearchErr('찾은 책이 없어요. 웹소설은 잘 안 나와요. 직접 적어 주세요.')
-    } catch (e) {
-      setSearchErr(`검색이 지금 안 돼요 (${(e as Error).message}). 직접 적어 주세요.`)
-    } finally {
-      setSearching(false)
-    }
-  }
+  /** 자동으로 채운 값. 사용자가 손대지 않았으면 다른 책을 고를 때 바꿔 준다 */
+  const auto = useRef<{ cover?: string; author?: string; summary?: string }>({})
+  const [picked, setPicked] = useState(-1)
+  const lastQuery = useRef(book ? book.title.trim() : '')
+  const reqNo = useRef(0)
 
-  const applyHit = (h: BookHit) => {
-    setF((p) => ({
-      ...p,
-      author: p.author || h.authors,
-      summary: p.summary || h.description,
-      covers: h.thumbnail && !p.covers.includes(h.thumbnail) ? [...p.covers, h.thumbnail] : p.covers,
-    }))
-    if (h.thumbnail) setUrls((u) => ({ ...u, [h.thumbnail!]: h.thumbnail! }))
-    setHits(null)
-  }
+  const applyHit = useCallback((h: BookHit) => {
+    const a = auto.current
+    setF((p) => {
+      let covers = p.covers
+      if (h.cover) {
+        const rest = covers.filter((c) => c !== a.cover && c !== h.cover)
+        covers = [h.cover, ...rest]
+      }
+      return {
+        ...p,
+        covers,
+        author: !p.author || p.author === a.author ? h.authors || p.author : p.author,
+        summary: !p.summary || p.summary === a.summary ? h.description || p.summary : p.summary,
+      }
+    })
+    if (h.cover) setUrls((u) => ({ ...u, [h.cover!]: h.cover! }))
+    auto.current = { cover: h.cover ?? a.cover, author: h.authors || a.author, summary: h.description || a.summary }
+  }, [])
+
+  const runSearch = useCallback(
+    async (q: string, autoPick: boolean) => {
+      if (!q) return setSearchErr('제목을 먼저 적어 주세요.')
+      const no = ++reqNo.current
+      lastQuery.current = q
+      setSearching(true)
+      setSearchErr('')
+      try {
+        const r = await searchBooks(q)
+        if (no !== reqNo.current) return
+        setHits(r)
+        setPicked(-1)
+        if (!r.length) setSearchErr('찾은 책이 없어요. 책으로 안 나온 연재작은 안 나올 수 있어요. 표지는 사진으로 올려 주세요.')
+        else if (autoPick) {
+          applyHit(r[0])
+          setPicked(0)
+        }
+      } catch (e) {
+        if (no !== reqNo.current) return
+        setHits(null)
+        setSearchErr(`${(e as Error).message} 표지는 사진으로 올려 주세요.`)
+      } finally {
+        if (no === reqNo.current) setSearching(false)
+      }
+    },
+    [applyHit],
+  )
+
+  // 제목을 쓰고 잠깐 멈추면 자동 검색 → 첫 결과로 표지·작가·줄거리 채우기
+  // (이미 표지가 있는 기록을 고칠 때는 자동으로 하지 않음. 검색 버튼은 언제나 사용 가능)
+  const autoOn = !book || book.covers.length === 0
+  useEffect(() => {
+    const q = f.title.trim()
+    if (!autoOn || q.length < 2 || q === lastQuery.current) return
+    const t = setTimeout(() => void runSearch(q, true), 900)
+    return () => clearTimeout(t)
+  }, [f.title, autoOn, runSearch])
 
   const moveCover = (i: number) => setF((p) => ({ ...p, covers: [p.covers[i], ...p.covers.filter((_, j) => j !== i)] }))
   const dropCover = (i: number) => setF((p) => ({ ...p, covers: p.covers.filter((_, j) => j !== i) }))
@@ -423,21 +458,33 @@ function Editor({
           </label>
           <div className="row gap">
             <input className="inp grow" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="예: 전지적 독자 시점" autoFocus />
-            <button type="button" className="btn ghost" onClick={() => void runSearch()} disabled={searching} title="종이책은 표지·작가·소개를 찾아 채워요">
-              {searching ? '찾는 중…' : '도서 검색'}
+            <button type="button" className="btn ghost" onClick={() => void runSearch(f.title.trim(), picked < 0)} disabled={searching}>
+              {searching ? '찾는 중…' : '책 검색'}
             </button>
           </div>
+          {autoOn && !hits && !searchErr && <p className="hint">제목을 쓰면 표지·작가·줄거리를 자동으로 찾아 넣어요.</p>}
           {searchErr && <p className="hint warn">{searchErr}</p>}
           {hits && hits.length > 0 && (
             <div className="hits">
-              <p className="hint">눌러서 빈 칸만 채워요(작가·내용·표지). 이미 적은 건 안 바뀌어요.</p>
+              <p className="hint">
+                {picked >= 0 ? '다른 책이면 맞는 걸 눌러 주세요. 손으로 고친 칸은 안 바뀌어요.' : '맞는 책을 누르면 표지·작가·줄거리를 채워요.'}
+              </p>
               {hits.map((h, i) => (
-                <button type="button" key={i} className="hit" onClick={() => applyHit(h)}>
-                  {h.thumbnail ? <img src={h.thumbnail} alt="" /> : <span className="noimg" />}
+                <button
+                  type="button"
+                  key={i}
+                  className={`hit ${i === picked ? 'on' : ''}`}
+                  onClick={() => {
+                    applyHit(h)
+                    setPicked(i)
+                  }}
+                >
+                  {h.cover ? <img src={h.cover} alt="" loading="lazy" /> : <span className="noimg" />}
                   <span>
                     <b>{h.title}</b>
-                    <span className="mono dim">{[h.authors, h.publisher].filter(Boolean).join(' · ')}</span>
+                    <span className="mono dim">{[h.authors, h.publisher, h.published.slice(0, 4)].filter(Boolean).join(' · ')}</span>
                   </span>
+                  {i === picked && <span className="badge st-done picked"><i />선택됨</span>}
                 </button>
               ))}
             </div>

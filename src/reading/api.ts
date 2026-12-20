@@ -135,27 +135,46 @@ export async function coverUrls(paths: string[]): Promise<Record<string, string>
   return out
 }
 
-/** 구글 도서 검색(종이책 위주). 웹소설은 거의 안 나오고, 하루 이용량이 차면 실패할 수 있다. */
+/**
+ * 카카오(다음) 책 검색. Supabase 서버 기능 book-search 를 거쳐 부른다(열쇠는 서버에만 있음).
+ * 종이책·e북 위주라 책으로 안 나온 연재 웹소설은 안 나올 수 있다.
+ */
 export type BookHit = {
   title: string
   authors: string
-  description: string
-  thumbnail: string | null
   publisher: string
+  description: string
+  /** 표지(가능하면 큰 그림) */
+  cover: string | null
+  published: string
+}
+
+export class SearchError extends Error {
+  constructor(public code: 'no_key' | 'failed', message: string) {
+    super(message)
+  }
 }
 
 export async function searchBooks(q: string): Promise<BookHit[]> {
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books&langRestrict=ko`
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(res.status === 429 ? '오늘 검색 이용량이 다 찼어요.' : `검색 실패 (${res.status})`)
-  const json = (await res.json()) as {
-    items?: { volumeInfo: { title?: string; authors?: string[]; description?: string; publisher?: string; imageLinks?: { thumbnail?: string } } }[]
+  const { data, error } = await supabase.functions.invoke('book-search', { body: { query: q } })
+  if (error) {
+    let code = ''
+    try {
+      const ctx = (error as { context?: Response }).context
+      if (ctx && typeof ctx.json === 'function') code = ((await ctx.json()) as { error?: string }).error ?? ''
+    } catch {
+      /* 무시 */
+    }
+    if (code === 'no_key') throw new SearchError('no_key', '책 검색 열쇠가 아직 설정되지 않았어요.')
+    throw new SearchError('failed', '책 검색이 지금 안 돼요.')
   }
-  return (json.items ?? []).map(({ volumeInfo: v }) => ({
-    title: v.title ?? '',
-    authors: (v.authors ?? []).join(', '),
-    description: v.description ?? '',
-    publisher: v.publisher ?? '',
-    thumbnail: v.imageLinks?.thumbnail?.replace(/^http:/, 'https:') ?? null,
+  const items = ((data as { items?: (BookHit & { thumbnail?: string | null })[] })?.items ?? []).map((h) => ({
+    title: h.title,
+    authors: h.authors,
+    publisher: h.publisher,
+    description: h.description,
+    cover: h.cover || h.thumbnail || null,
+    published: h.published,
   }))
+  return items
 }
