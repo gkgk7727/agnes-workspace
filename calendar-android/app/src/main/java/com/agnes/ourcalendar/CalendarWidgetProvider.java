@@ -53,6 +53,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         if (ACTION_REFRESH.equals(intent.getAction())) {
             refreshNow(context);
+        } else if (Theme.ACTION_CYCLE.equals(intent.getAction())) {
+            Theme.cycle(context);
+            renderAll(context);
         }
     }
 
@@ -94,6 +97,21 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         for (int id : ids) {
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
             views.setTextViewText(R.id.widget_date, todayText);
+            Theme.bg(views, context, R.id.widget_root, Theme.BG);
+            Theme.bg(views, context, R.id.widget_hatch, Theme.HATCH);
+            Theme.bg(views, context, R.id.widget_refresh, Theme.BTN);
+            Theme.bg(views, context, R.id.widget_theme, Theme.BTN);
+            Theme.bg(views, context, R.id.widget_sub, Theme.DDAY_BG);
+            Theme.text(views, context, R.id.widget_title, Theme.TEXT, true);
+            Theme.text(views, context, R.id.widget_date, Theme.SUB, true);
+            Theme.text(views, context, R.id.widget_refresh, Theme.TEXT, true);
+            Theme.text(views, context, R.id.widget_theme, Theme.TEXT, true);
+            Theme.text(views, context, R.id.widget_sub, Theme.DDAY, true);
+            Theme.text(views, context, R.id.widget_empty, Theme.SUB, true);
+            views.setTextViewText(R.id.widget_theme, Theme.label(context));
+            views.setOnClickPendingIntent(R.id.widget_theme, PendingIntent.getBroadcast(context, 3,
+                    new Intent(context, CalendarWidgetProvider.class).setAction(Theme.ACTION_CYCLE),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             views.setTextViewText(R.id.widget_sub, sub);
             views.setViewVisibility(R.id.widget_sub, sub.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
 

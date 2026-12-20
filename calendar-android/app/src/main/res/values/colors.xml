@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_text_light">#161616</color>
+    <color name="w_text_dark">#F2F2F2</color>
+    <color name="w_text_auto">#161616</color>
+    <color name="w_sub_light">#6E6C66</color>
+    <color name="w_sub_dark">#9A978F</color>
+    <color name="w_sub_auto">#6E6C66</color>
+    <color name="w_sun_light">#C8403A</color>
+    <color name="w_sun_dark">#F87171</color>
+    <color name="w_sun_auto">#C8403A</color>
+    <color name="w_sat_light">#2F5DA8</color>
+    <color name="w_sat_dark">#60A5FA</color>
+    <color name="w_sat_auto">#2F5DA8</color>
+    <color name="w_out_light">#B5B2A8</color>
+    <color name="w_out_dark">#55555C</color>
+    <color name="w_out_auto">#B5B2A8</color>
+    <color name="w_dday_light">#161616</color>
+    <color name="w_dday_dark">#FBF0A0</color>
+    <color name="w_dday_auto">#161616</color>
+</resources>

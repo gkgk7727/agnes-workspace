@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_text_auto">#F2F2F2</color>
+    <color name="w_sub_auto">#9A978F</color>
+    <color name="w_sun_auto">#F87171</color>
+    <color name="w_sat_auto">#60A5FA</color>
+    <color name="w_out_auto">#55555C</color>
+    <color name="w_dday_auto">#FBF0A0</color>
+</resources>

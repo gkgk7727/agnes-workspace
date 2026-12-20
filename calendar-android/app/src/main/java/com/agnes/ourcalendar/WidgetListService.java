@@ -69,15 +69,16 @@ public class WidgetListService extends RemoteViewsService {
                 else if (row.day.equals(today.plusDays(1))) label += "  내일";
                 v.setTextViewText(R.id.item_header, label);
                 int dow = row.day.getDayOfWeek().getValue();
-                v.setTextColor(R.id.item_header, dow == 7 ? Color.parseColor("#F87171")
-                        : dow == 6 ? Color.parseColor("#60A5FA") : Color.parseColor("#9A978F"));
+                Theme.text(v, context, R.id.item_header, dow == 7 ? Theme.SUN : dow == 6 ? Theme.SAT : Theme.SUB, dow < 6);
             } else {
                 v.setViewVisibility(R.id.item_header, View.GONE);
                 v.setViewVisibility(R.id.item_event, View.VISIBLE);
                 int u = 1;
                 try { u = Integer.parseInt(row.event.user); } catch (Exception ignored) {}
                 if (u < 1 || u > 3) u = 1;
-                v.setInt(R.id.item_dot, "setColorFilter", USER_COLORS[u - 1]);
+                Theme.userTint(v, context, R.id.item_dot, u);
+                Theme.text(v, context, R.id.item_title, Theme.TEXT, true);
+                Theme.text(v, context, R.id.item_meta, Theme.SUB, true);
                 v.setTextViewText(R.id.item_title, row.event.title);
                 String who = names.optString(String.valueOf(u), "");
                 String note = row.note == null ? "" : row.note;

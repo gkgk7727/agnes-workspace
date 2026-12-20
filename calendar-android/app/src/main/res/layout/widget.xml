@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg_auto"
     android:orientation="vertical"
     android:padding="12dp">
 
@@ -20,7 +21,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/app_name"
-            android:textColor="#F2F2F2"
+            android:textColor="@color/w_text_auto"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -30,18 +31,33 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:fontFamily="monospace"
-            android:textColor="#9A978F"
+            android:textColor="@color/w_sub_auto"
             android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/widget_theme"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:minWidth="32dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/refresh_bg_auto"
+            android:contentDescription="화면 테마 바꾸기"
+            android:gravity="center"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="자동"
+            android:textColor="@color/w_text_auto"
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/widget_refresh"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:background="@drawable/refresh_bg"
+            android:background="@drawable/refresh_bg_auto"
             android:contentDescription="새로고침"
             android:gravity="center"
             android:text="↻"
-            android:textColor="#F2F2F2"
+            android:textColor="@color/w_text_auto"
             android:textSize="16sp" />
     </LinearLayout>
 
@@ -50,21 +66,22 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:background="@drawable/dday_bg"
+        android:background="@drawable/dday_bg_auto"
         android:ellipsize="end"
         android:maxLines="1"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
-        android:textColor="#FBF0A0"
+        android:textColor="@color/w_dday_auto"
         android:textSize="12sp"
         android:visibility="gone" />
 
     <FrameLayout
+        android:id="@+id/widget_hatch"
         android:layout_width="match_parent"
         android:layout_height="8dp"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="4dp"
-        android:background="@drawable/hatch" />
+        android:background="@drawable/hatch_auto" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -84,7 +101,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:text="앞으로 2주 동안 일정이 없어요"
-            android:textColor="#9A978F"
+            android:textColor="@color/w_sub_auto"
             android:textSize="13sp" />
     </FrameLayout>
 </LinearLayout>

@@ -3,7 +3,7 @@
     android:id="@+id/month_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg_auto"
     android:orientation="vertical"
     android:padding="10dp">
 
@@ -17,11 +17,11 @@
             android:id="@+id/month_prev"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:background="@drawable/refresh_bg"
+            android:background="@drawable/refresh_bg_auto"
             android:contentDescription="이전 달"
             android:gravity="center"
             android:text="‹"
-            android:textColor="#F2F2F2"
+            android:textColor="@color/w_text_auto"
             android:textSize="18sp" />
 
         <TextView
@@ -31,7 +31,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:maxLines="1"
-            android:textColor="#F2F2F2"
+            android:textColor="@color/w_text_auto"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -40,50 +40,66 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_marginEnd="6dp"
-            android:background="@drawable/refresh_bg"
+            android:background="@drawable/refresh_bg_auto"
             android:contentDescription="다음 달"
             android:gravity="center"
             android:text="›"
-            android:textColor="#F2F2F2"
+            android:textColor="@color/w_text_auto"
             android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/month_theme"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:minWidth="32dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/refresh_bg_auto"
+            android:contentDescription="화면 테마 바꾸기"
+            android:gravity="center"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="자동"
+            android:textColor="@color/w_text_auto"
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/month_refresh"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:background="@drawable/refresh_bg"
+            android:background="@drawable/refresh_bg_auto"
             android:contentDescription="새로고침"
             android:gravity="center"
             android:text="↻"
-            android:textColor="#F2F2F2"
+            android:textColor="@color/w_text_auto"
             android:textSize="16sp" />
     </LinearLayout>
 
     <FrameLayout
+        android:id="@+id/month_hatch"
         android:layout_width="match_parent"
         android:layout_height="6dp"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="4dp"
-        android:background="@drawable/hatch" />
+        android:background="@drawable/hatch_auto" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="일" android:textColor="#F87171" android:textSize="11sp" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="월" android:textColor="#9A978F" android:textSize="11sp" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="화" android:textColor="#9A978F" android:textSize="11sp" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="수" android:textColor="#9A978F" android:textSize="11sp" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="목" android:textColor="#9A978F" android:textSize="11sp" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="금" android:textColor="#9A978F" android:textSize="11sp" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:fontFamily="monospace" android:text="토" android:textColor="#60A5FA" android:textSize="11sp" />
+        <TextView android:id="@+id/wd_0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:text="일" android:textColor="@color/w_sun_auto" android:textSize="11sp" />
+        <TextView android:id="@+id/wd_1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:text="월" android:textColor="@color/w_sub_auto" android:textSize="11sp" />
+        <TextView android:id="@+id/wd_2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:text="화" android:textColor="@color/w_sub_auto" android:textSize="11sp" />
+        <TextView android:id="@+id/wd_3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:text="수" android:textColor="@color/w_sub_auto" android:textSize="11sp" />
+        <TextView android:id="@+id/wd_4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:text="목" android:textColor="@color/w_sub_auto" android:textSize="11sp" />
+        <TextView android:id="@+id/wd_5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:text="금" android:textColor="@color/w_sub_auto" android:textSize="11sp" />
+        <TextView android:id="@+id/wd_6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:text="토" android:textColor="@color/w_sat_auto" android:textSize="11sp" />
     </LinearLayout>
 
     <LinearLayout
