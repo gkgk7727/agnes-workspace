@@ -21,7 +21,6 @@ function stall(z) { const i = ((z % 10) + 10) % 10; if (stallC[i]) return stallC
   for (let x = 0; x < 100; x++) { const c = A[(x / 8 | 0) % 2]; for (let y = 6; y < 22 + ((x % 8) > 1 && (x % 8) < 6 ? 3 : 1); y++) p.set(x, y, y < 8 ? '#6b4238' : c); }
   p.rect(26, 60, 48, 14, '#fff6dc'); text(p, '거래소', 32, 60, '#b83a28'); return stallC[i] = p.outline('#2a1d26').canvas(); }
 // 거리 가운데 모래주머니 자리에 거래소를 세운다
-function withShop(m, n) { return { ...m, props: [...m.props.filter(p => p.base < 232 || p.base > 232.5), { c: stall(zoneOf(n)), x: SHOPX - 50, y: 156, base: 231 }], solids: [...m.solids.filter(q => q[0] !== 263), [SHOPX - 46, 224, 92, 8]], targets: [{ id: 'shop' + n, kind: 'shop', name: '거래소 들르기', rect: [SHOPX - 46, 224, 92, 8], box: [SHOPX - 50, 156, 100, 78], tag: [SHOPX, 158] }, ...m.targets] }; }
 let chestC = null; const chestImg = () => { if (chestC) return chestC; const p = new Pix(18, 18); RICON.chest(p); return chestC = p.outline('#2a1d26').canvas(); };
 // 아지트 입구 옆에 창고 상자를 둔다. 길을 막지 않는다
-function withChest(m) { const y = m.bounds[3] - 2; return { ...m, props: [...m.props, { c: chestImg(), x: 268, y: y - 17, base: y }], targets: [...m.targets, { id: 'chest', kind: 'furn', use: 'box', name: '창고 열기', x: 277, y, box: [264, y - 22, 26, 26], tag: [277, y - 20] }] }; }
+function withChest(m) { const y = m.bounds[3] - 2; return { ...m, props: [...m.props, { rl: 'm_chest', x: 277, y, base: y }], targets: [...m.targets, { id: 'chest', kind: 'furn', use: 'box', name: '창고 열기', x: 277, y, box: [264, y - 22, 26, 26], tag: [277, y - 20] }] }; }

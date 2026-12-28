@@ -1,0 +1,11 @@
+/* 실사풍 화면 덧칠 */
+body{font-weight:500}#load{position:fixed;inset:0;z-index:50;display:grid;place-content:center;gap:10px;text-align:center;background:#12100e;color:#f1e8d6}#load b{font-size:30px}
+button,label,li,.tag,#tip,#toasts div,#bag>div,#chap>div,#over div,#pz>div,#bbar,#chat,.dlg>div,form,.dex li,#abar,input:not([type=radio]),.gauge,#buffs span{border-radius:6px}
+form,#bag>div,#chap>div,#over div,#pz>div,.dlg>div{box-shadow:0 14px 44px #000a;border-color:#b79a6b80!important}
+h1,#bag header,#pz h2{background:linear-gradient(#332b22,#221d18)!important;border-bottom:1px solid #b79a6b80!important;color:#f3dfb4!important;font-weight:700}form{overflow:hidden}
+h2,h3,legend b,strong{font-weight:700}h3{color:#e2c88f}.go,li button:not(:disabled){background:linear-gradient(#a53a29,#7c2619);border-color:#d98a6a66}.go:hover{background:linear-gradient(#ba4632,#8d2d1e)!important}
+.tag,#top button,#slots button,#quick button,#sos,#act{box-shadow:0 3px 12px #0007}#top button,#slots button,#quick button,#sos{background:linear-gradient(#25211df0,#161310f0)}#slots button[aria-pressed=true]{background:linear-gradient(#5b4820,#33280f);border-color:#f0c56e;box-shadow:0 0 14px #e2a84a77}#auto[aria-pressed=true],#pause[aria-pressed=true]{background:linear-gradient(#3f5d50,#2a4037)!important}
+#slots button small,#quick button small{color:#e2b663}#act{background:linear-gradient(#e2b663,#b98a3c);color:#17120a;font-weight:700;border-color:#ffe0a0}#act:hover{background:#f0c56e}
+#hp{color:#e8604a}#xpb i,.gauge i{background:#d9a648!important}label:has(:checked){background:#4a3d22;border-color:#f0c56e}label span{background:#14110fd0}label:has(:checked) span{background:#8e3022}#toasts .big{background:#241f1af2;border-color:#e2b663!important;color:#fbf0d8}
+.bub{background:#f6eedd!important;color:#1b1612;border-radius:9px}.bub::after{background:#f6eedd!important}footer{text-shadow:0 1px 3px #000,0 0 2px #000!important;font-weight:600}
+label canvas{filter:drop-shadow(0 2px 2px #0007)}.dex li.un{opacity:.75}
