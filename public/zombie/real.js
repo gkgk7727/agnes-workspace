@@ -8,10 +8,12 @@ const RL = (() => {
   // 장면 묶음은 처음 쓸 때 불러오고, 오래 안 쓴 것부터 버린다
   function sheet(id) { let s = sheets.get(id); if (!s) { s = { ok: false, t: 0, born: 0 }; sheets.set(id, s); Promise.all([loadImg(DIR + id + '.webp'), get(id + '.json')]).then(([im, r]) => { s.im = im; s.r = r; s.ok = true; s.born = performance.now(); }).catch(() => { setTimeout(() => sheets.get(id) === s && sheets.delete(id), 4000); }); if (sheets.size > KEEP) { let old = null, ot = 1e18; for (const [k, v] of sheets) if (v.ok && v.t < ot && v !== s) { ot = v.t; old = k; } if (old && performance.now() - ot > 3000) sheets.delete(old); } } s.t = performance.now(); return s; }
   const piece = (im, r, x, y, k, ax, ay) => { if (r && r[2]) U.g.drawImage(im, r[0], r[1], r[2], r[3], x + (r[4] - ax) * k, y + (r[5] - ay) * k, r[2] * k, r[3] * k); };
+  // 땅 그림자는 3분의 1 크기로 따로 담겨 있다
+  const shade = (S, n, x, y, k, ax, ay) => { const r = S.r['s' + n]; if (r) U.g.drawImage(S.im, r[0], r[1], r[2], r[3], x + (r[4] - ax) * k, y + (r[5] - ay) * k, r[2] * 3 * k, r[3] * 3 * k); };
   // 원근: 배경마다 지평선(hz)과 기울기(kz)가 있다. 없으면 어디서나 같은 크기
   const world = y => { const p = U.m?.pers; return p ? Math.max(8, (y - p[0]) * p[1]) : 34; };
-  // 사람·좀비·펫은 배경보다 조금 작게 그려 가구와 길이 가리지 않게 한다
-  const FOLK = { out: .76, camp: .8, room: .64 }, folk = m => m?.folk ?? (m?.out ? FOLK.out : m?.camp ? FOLK.camp : FOLK.room), units = y => world(y) * folk(U.m);
+  // 사람·좀비·펫의 크기. 1이면 배경과 똑같은 실제 비율이다
+  const FOLK = { out: .9, camp: .9, room: .95 }, folk = m => m?.folk ?? (m?.out ? FOLK.out : m?.camp ? FOLK.camp : FOLK.room), units = y => world(y) * folk(U.m);
 
   /* ── 움직임: 실제로 나아간 만큼만 발을 옮긴다 ── */
   const mem = new WeakMap(), st = o => { let s = mem.get(o); if (!s) mem.set(o, s = { u: Math.random(), x: o.x, y: o.y, still: 9, at: -9, sw: 0, ht: -9, hs: 0, t: U.now }); return s; };
@@ -29,16 +31,16 @@ const RL = (() => {
     const beat = L.swing || L.kick || 0; if (beat > s.sw + .001 && A) { s.at = now; } s.sw = beat; if (L.hit && !s.hs) s.ht = now; s.hs = L.hit;
     if (L.dead) { if (!s.dead) s.dead = now; bag = 'z'; f = 'd' + upto(DIE_H, .08 + (now - s.dead) * .75); } else { s.dead = 0; const ta = A ? A.a + (now - s.at) * A.v : 9; if (L.loot) { bag = 'z'; f = 'l' + (2 + Math.floor(now * 7) % 8); } else if (A && ta < A.end && (ta < A.end * .72 || !mv)) f = 'a' + upto(A.T, ta); else if (now - s.ht < .3) { bag = 'z'; f = 'h' + upto(HURT_H, .03 + now - s.ht); } else f = mv ? 'w' + (((s.u % 1) * 20 | 0) % 20) : 'i' + ((now / 2.6 % 1) * 10 | 0); }
     let D = L.dir < 0 ? 'L' : 'R'; if (L.v && L.v !== 's' && (f[0] === 'w' || f[0] === 'i') && bag !== 'z') { const q = sheets.get(`h/${L.sex}_${bag}`), e = f[0] + (f.slice(1) & ~1), V = L.v === 'b' ? 'B' : 'F'; if (q?.ok && q.r[V + e]) { D = V; f = e; } } const n = D + f; let B = sheet(`h/${L.sex}_${bag}`), hb = bag, nn = n; if (!B.ok) { const c = s.last && sheets.get(`h/${L.sex}_${s.last}`); if (c?.ok) { B = c; hb = s.last; nn = D + (c.r[n] ? f : 'i0'); if (!c.r[nn]) nn = Object.keys(c.r)[0]; } else return false; } else s.last = bag;
-    piece(B.im, B.r[nn], o.x, o.y, k, HX, HY); const H = hairOf(`h/${L.hair}_${hb}`, HAIRC[L.color] || HAIRC.brown); if (H) piece(H, H.r[nn], o.x, o.y, k, HX, HY); s.tip = null;
+    shade(B, nn, o.x, o.y, k, HX, HY); piece(B.im, B.r[nn], o.x, o.y, k, HX, HY); const H = hairOf(`h/${L.hair}_${hb}`, HAIRC[L.color] || HAIRC.brown); if (H) piece(H, H.r[nn], o.x, o.y, k, HX, HY); s.tip = null;
     if (hb === set && set !== 'n' && L.act !== 'throw') { const w = sheet('w/' + L.act); if (w.ok) { piece(w.im, w.r[nn], o.x, o.y, k, HX, HY); const t = w.r.tip?.[nn]; if (t) s.tip = [o.x + (t[0] - HX) * k, o.y + (t[1] - HY) * k]; } } s.top = o.y - 1.92 * units(o.y); return true; }
 
   /* ── 좀비 ── */
   const LEN = { walker: .95, runner: 1.9, giant: 1.35, crawler: .75, flyer: 1.2 }, BEAST = new Set([34, 35, 36, 37, 78, 79, 80]), BSZ = { 34: .55, 35: .6, 36: .68, 37: .7, 78: .5, 79: .6, 80: .66 }; // 짐승 좀비는 사람 무릎에서 허벅지 높이
-  function zombie(z, T, near) { const s = st(z), S = sheet('z/' + z.id), now = U.now, mv = stride(z, s, BEAST.has(z.id) ? 1.5 : LEN[z.type] || 1), k = units(z.y) / (PPM * ZK) * (BSZ[z.id] || 1) * (z.mini ? .72 : 1); if (z.hit > 0 && !s.hs) s.ht = now; s.hs = z.hit > 0; s.top = z.y - (z.type === 'giant' ? 2.7 : z.type === 'crawler' ? (BEAST.has(z.id) ? 1.5 : .95) : z.type === 'flyer' ? 2.35 : 2) * units(z.y) * (BSZ[z.id] || 1) * (z.mini ? .72 : 1); if (!S.ok) return false;
+  function zombie(z, T, near) { const s = st(z), S = sheet('z/' + z.id), now = U.now, mv = stride(z, s, BEAST.has(z.id) ? 1.5 : LEN[z.type] || 1), zk = S.r?.hs || ZK, k = units(z.y) / (PPM * zk) * (BSZ[z.id] || 1) * (z.mini ? .72 : 1); if (z.hit > 0 && !s.hs) s.ht = now; s.hs = z.hit > 0; s.top = z.y - (z.type === 'giant' ? 2.7 : z.type === 'crawler' ? (BEAST.has(z.id) ? 1.5 : .95) : z.type === 'flyer' ? 2.35 : 2) * units(z.y) * (BSZ[z.id] || 1) * (z.mini ? .72 : 1); if (!S.ok) return false;
     let f; const b = z.bite || 0; if (now - s.ht < .22) f = 'h' + (now - s.ht < .1 ? 0 : 1); else if (b > .5) f = 'a' + clampR(3 + ((1.1 - b) / .6 * 4 | 0), 3, 6); else if (near && b < .3) f = 'a' + clampR((.3 - b) / .3 * 3 | 0, 0, 2); else { if (z.type === 'flyer') s.u += clampR(now - (s.f || now), 0, .1) * .9; f = 'w' + ((s.u % 1) * 14 | 0); } s.f = now;
-    const n = (z.dir < 0 ? 'L' : 'R') + f, a = clampR((performance.now() - S.born) / 250, 0, 1), g = U.g; if (a < 1) g.globalAlpha *= a; piece(S.im, S.r[n], z.x, z.y, k, AX * ZK, AY * ZK); if (z.hit > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .3; piece(S.im, S.r[n], z.x, z.y, k, AX * ZK, AY * ZK); g.restore(); } return true; }
+    const n = (z.dir < 0 ? 'L' : 'R') + f, a = clampR((performance.now() - S.born) / 250, 0, 1), g = U.g; if (a < 1) g.globalAlpha *= a; shade(S, n, z.x, z.y, k, AX * zk, AY * zk); piece(S.im, S.r[n], z.x, z.y, k, AX * zk, AY * zk); if (z.hit > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .3; piece(S.im, S.r[n], z.x, z.y, k, AX * zk, AY * zk); g.restore(); } return true; }
   const DIE_Z = [.10, .22, .33, .43, .51, .58, .65, .72, .92];
-  function corpse(f) { const S = sheet('z/' + f.id), k = units(f.y) / (PPM * ZK) * (BSZ[f.id] || 1) * (f.mini ? .72 : 1); if (S.ok) piece(S.im, S.r[(f.dir < 0 ? 'L' : 'R') + 'd' + upto(DIE_Z, .1 + f.t * .95)], f.x, f.y, k, AX * ZK, AY * ZK); }
+  function corpse(f) { const S = sheet('z/' + f.id), zk = S.r?.hs || ZK, k = units(f.y) / (PPM * zk) * (BSZ[f.id] || 1) * (f.mini ? .72 : 1); if (S.ok) { const n = (f.dir < 0 ? 'L' : 'R') + 'd' + upto(DIE_Z, .1 + f.t * .95); shade(S, n, f.x, f.y, k, AX * zk, AY * zk); piece(S.im, S.r[n], f.x, f.y, k, AX * zk, AY * zk); } }
 
   /* ── 펫 ── */
   // 펫은 귀와 꼬리 끝까지 재어도 사람 종아리의 3분의 2(.30미터)를 넘지 않는다. 작은 종류는 더 작다
@@ -46,12 +48,12 @@ const RL = (() => {
   function pet(o, i, hop) { const s = st(o), P = core.pet?.[i], S = sheet('p/' + i); if (!S.ok || !P) { stride(o, s, .5); return false; } const mv = stride(o, s, Math.max(.22, P[3] * 3 * petK(S, P))), k = units(o.y) / P[0] * petK(S, P); piece(S.im, S.r[(o.dir < 0 ? 'L' : 'R') + (mv ? 'w' + ((s.u % 1) * 8 | 0) : 'i' + ((U.now * 2.2 | 0) % 4))], o.x, o.y - (hop > 0 ? .08 * units(o.y) : 0), k, P[1], P[2]); return true; }
 
   /* ── 가구·차량 같은 물건 ── */
-  const PS = { d_car: .58, m_stall: .7 }, has = n => !!core.prop?.[n];
-  function prop(n, x, y, adds, s = 1) { const r = core.prop?.[n]; if (!r) return false; const k = world(y) / PPM * s * (PS[n] || 1) * (U.m?.camp && n[0] === "f" ? .86 : 1); piece(atlas.prop, r, x, y, k, 0, 0); for (const a of adds || []) piece(atlas.prop, core.prop[`${n}_${a}`], x, y, k, 0, 0); return true; }
-  /* 거래소: 상인이 매대 뒤에 서 있고 차양 판에 이름이 적힌다 */
+  const PS = { d_car: .58, m_chest: .72, m_pile: .85 }, has = n => !!core.prop?.[n];
+  const FURK = .76;
+  function prop(n, x, y, adds, s = 1) { const r = core.prop?.[n]; if (!r) return false; const k = world(y) / PPM * s * (PS[n] || 1) * (U.m?.camp && n[0] !== 'm' ? n[0] === 'f' ? FURK : .88 : 1); piece(atlas.prop, r, x, y, k, 0, 0); for (const a of adds || []) piece(atlas.prop, core.prop[`${n}_${a}`], x, y, k, 0, 0); return true; }
+  /* 거래소 상인: 문 안쪽에 서 있다 */
   const SELLERS = [['m', 'm2', 'silver'], ['f', 'f2', 'brown'], ['m', 'm3', 'black'], ['f', 'f4', 'blond'], ['f', 'f1', 'silver']];
-  function stall(p) { const g = U.g, u = world(p.y) * PS.m_stall, [sex, hair, color] = SELLERS[(p.n || 0) % 5]; p.o ||= { x: p.x, y: p.y }; p.o.x = p.x - 3; p.o.y = p.y; g.save(); g.translate(p.x, p.y + 1); g.scale(.7 / folk(U.m), .7 / folk(U.m)); g.translate(-p.x, -p.y); hero(p.o, { sex, hair, color, act: 'none', dir: (U.hx ?? 0) < p.x ? -1 : 1 }); g.restore(); prop('m_stall', p.x, p.y);
-    g.save(); g.font = `800 ${.30 * u}px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f0d9a0'; g.fillText('거래소', p.x, p.y - 1.81 * u); g.restore(); }
+  function seller(p) { const [sex, hair, color] = SELLERS[(p.n || 0) % 5]; p.o ||= { x: p.x, y: p.y }; p.o.x = p.x; p.o.y = p.y; hero(p.o, { sex, hair, color, act: 'none', dir: (U.hx ?? 0) < p.x ? -1 : 1, v: Math.abs((U.hx ?? 0) - p.x) < 40 ? 'f' : 's' }); }
   const propName = k => k.startsWith('x:') ? 'd_' + k.split(':')[1] : 'f_' + k, propAdds = k => k.startsWith('x:') ? k.split(':').slice(2) : null;
   // 목록에 보일 그림: 땅 그림자까지 담아 상자 크기에 맞춘다
   function propPic(n, adds, w, h, sh) { const c = document.createElement('canvas'), r = core.prop?.[n], q = c.getContext('2d'); c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.setAttribute('aria-hidden', 'true'); if (!r) return c; const R = [r, ...(adds || []).map(a => core.prop[`${n}_${a}`]).filter(Boolean)], x0 = Math.min(...R.map(v => v[4])), y0 = Math.min(...R.map(v => v[5])), x1 = Math.max(...R.map(v => v[4] + v[2])), y1 = Math.max(...R.map(v => v[5] + v[3])), k = Math.min(w * 2 / (x1 - x0), h * 2 / (y1 - y0)), ox = (w * 2 - (x1 - x0) * k) / 2, oy = (h * 2 - (y1 - y0) * k) / 2; q.imageSmoothingQuality = 'high'; for (const v of R) q.drawImage(atlas.prop, v[0], v[1], v[2], v[3], ox + (v[4] - x0) * k, oy + (v[5] - y0) * k, v[2] * k, v[3] * k); if (sh) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#15120f90'; q.fillRect(0, 0, c.width, c.height); } return c; }
@@ -76,5 +78,5 @@ const RL = (() => {
   const plates = new Map(); function plate(n) { let p = plates.get(n); if (!p) { p = { ok: false }; plates.set(n, p); loadImg(DIR + 'bg/' + n + '.webp').then(im => { p.im = im; p.ok = true; }).catch(() => setTimeout(() => plates.delete(n), 4000)); if (plates.size > 20) plates.delete(plates.keys().next().value); } return p; }
   async function boot(say) { Object.assign(core, await get('core.json')); const L = ['icon', 'prop', 'dexz', 'dexp'].filter(k => core[k]); let n = 0; await Promise.all(L.map(k => loadImg(DIR + k + '.webp').then(im => { atlas[k] = im; say?.(++n / L.length); }))); }
   const ready = (sex, hair, act) => { const w = act && core.sets?.[act], q = [`h/${sex}_n`, `h/${hair}_n`, `h/${sex}_z`, ...(w ? [`h/${sex}_${w}`, `h/${hair}_${w}`, 'w/' + act] : [])]; return q.every(k => sheet(k).ok); };
-  return { U, boot, sheet, ready, units, world, HS, hero, zombie, corpse, pet, prop, stall, has, propName, propAdds, propPic, icon, dex, face, glow, fire, pool, ground, label, plate, st, core, atlas };
+  return { U, boot, sheet, ready, units, world, HS, hero, zombie, corpse, pet, prop, seller, has, propName, propAdds, propPic, icon, dex, face, glow, fire, pool, ground, label, plate, st, core, atlas };
 })();
