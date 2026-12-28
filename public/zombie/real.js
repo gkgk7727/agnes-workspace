@@ -50,7 +50,7 @@ const RL = (() => {
   /* ── 가구·차량 같은 물건 ── */
   const PS = { d_car: .58, m_chest: .72, m_pile: .85 }, has = n => !!core.prop?.[n];
   const FURK = .76;
-  function prop(n, x, y, adds, s = 1) { const r = core.prop?.[n]; if (!r) return false; const k = world(y) / PPM * s * (PS[n] || 1) * (U.m?.camp && n[0] !== 'm' ? n[0] === 'f' ? FURK : .88 : 1); piece(atlas.prop, r, x, y, k, 0, 0); for (const a of adds || []) piece(atlas.prop, core.prop[`${n}_${a}`], x, y, k, 0, 0); return true; }
+  function prop(n, x, y, adds, s = 1, d = 0) { const T = d && atlas.turn && core.turn?.[n + '@' + d], C = T ? core.turn : core.prop, A = T ? atlas.turn : atlas.prop; if (T) n += '@' + d; const r = C?.[n]; if (!r) return false; const k = world(y) / PPM * s * (PS[n.split('@')[0]] || 1) * (U.m?.camp && n[0] !== 'm' ? n[0] === 'f' ? FURK : .88 : 1); piece(A, r, x, y, k, 0, 0); for (const a of adds || []) piece(A, C[`${n}_${a}`], x, y, k, 0, 0); return true; }
   /* 거래소 상인: 문 안쪽에 서 있다 */
   const SELLERS = [['m', 'm2', 'silver'], ['f', 'f2', 'brown'], ['m', 'm3', 'black'], ['f', 'f4', 'blond'], ['f', 'f1', 'silver']];
   function seller(p) { const [sex, hair, color] = SELLERS[(p.n || 0) % 5]; p.o ||= { x: p.x, y: p.y }; p.o.x = p.x; p.o.y = p.y; hero(p.o, { sex, hair, color, act: 'none', dir: (U.hx ?? 0) < p.x ? -1 : 1, v: Math.abs((U.hx ?? 0) - p.x) < 40 ? 'f' : 's' }); }
@@ -76,7 +76,7 @@ const RL = (() => {
 
   /* ── 배경 ── */
   const plates = new Map(); function plate(n) { let p = plates.get(n); if (!p) { p = { ok: false }; plates.set(n, p); loadImg(DIR + 'bg/' + n + '.webp').then(im => { p.im = im; p.ok = true; }).catch(() => setTimeout(() => plates.delete(n), 4000)); if (plates.size > 20) plates.delete(plates.keys().next().value); } return p; }
-  async function boot(say) { Object.assign(core, await get('core.json')); const L = ['icon', 'prop', 'dexz', 'dexp'].filter(k => core[k]); let n = 0; await Promise.all(L.map(k => loadImg(DIR + k + '.webp').then(im => { atlas[k] = im; say?.(++n / L.length); }))); }
+  async function boot(say) { Object.assign(core, await get('core.json')); const L = ['icon', 'prop', 'dexz', 'dexp'].filter(k => core[k]); let n = 0; await Promise.all(L.map(k => loadImg(DIR + k + '.webp').then(im => { atlas[k] = im; say?.(++n / L.length); }))); if (core.turn) loadImg(DIR + 'turn.webp').then(im => { atlas.turn = im; }).catch(() => {}); }
   const ready = (sex, hair, act) => { const w = act && core.sets?.[act], q = [`h/${sex}_n`, `h/${hair}_n`, `h/${sex}_z`, ...(w ? [`h/${sex}_${w}`, `h/${hair}_${w}`, 'w/' + act] : [])]; return q.every(k => sheet(k).ok); };
   return { U, boot, sheet, ready, units, world, HS, hero, zombie, corpse, pet, prop, seller, has, propName, propAdds, propPic, icon, dex, face, glow, fire, pool, ground, label, plate, st, core, atlas };
 })();
