@@ -1,5 +1,5 @@
-// 희귀 아이템: 전설(상위 1%), 영웅(상위 4%), 희귀(상위 10%). 이름에 맞춰 하나씩 따로 그린다
-const GRADE = { 3: { n: '전설', pct: '상위 1%', c: '#e09a12' }, 2: { n: '영웅', pct: '상위 4%', c: '#9a4fd0' }, 1: { n: '희귀', pct: '상위 10%', c: '#2f7fc8' } };
+// 물건이 나올 때마다 등급을 한 번 뽑는다: 전설 1%, 영웅 4%, 희귀 10%, 나머지 85%는 일반. lv보다 레벨이 낮으면 그 몫도 일반이 된다
+const GRADE = { 3: { n: '전설', pct: '1%', p: .01, lv: 20, c: '#e09a12' }, 2: { n: '영웅', pct: '4%', p: .04, lv: 10, c: '#9a4fd0' }, 1: { n: '희귀', pct: '10%', p: .1, lv: 5, c: '#2f7fc8' } };
 const RARES = {}, RICON = {}, RARM = {}, RELIC = {};
 const rareArm = (id, g, n, w) => { WEAPONS[id] = { n, tier: 9, rare: g, ...w }; GEAR[id] = n; RARES[id] = { g, t: 'arm' }; };
 rareArm('r_dragon', 3, '용염검', { atk: 8, cd: .42, range: 54, mv: 1.06, crit: .25, push: 110, arc: 1.5, melee: 1, sh: 'sword', col: '#ff8a3a', burn: 4 });
@@ -27,7 +27,7 @@ rareEat('x_bolt', 1, 'pot', '번개 물약', 3, 100, { spd: .45, load: .6 }, { c
 // 어디서 나오나: [무기, 입는 것, 음식, 물약] 무게
 const RAREAT = { food: [1, 1, 6, 1], med: [1, 1, 1, 6], gear: [5, 3, 1, 1], any: [2, 2, 2, 2] }, RAREKIND = {};
 for (const [k, s] of [['food', 'mart snack noodle bakery pub truck up_flat'], ['med', 'drug clinic ambulance up_ward salon'], ['gear', 'gun police tool garage gym bank up_store']]) for (const t of s.split(' ')) RAREKIND[t] = k;
-const rareGrade = r => r < .01 ? 3 : r < .04 ? 2 : r < .1 ? 1 : 0;
+const rareGrade = (r, lvl) => { for (const g of [3, 2, 1]) { if (r < GRADE[g].p) return lvl >= GRADE[g].lv ? g : 0; r -= GRADE[g].p; } return 0; };
 function pickRare(g, type, owned) { const w = RAREAT[RAREKIND[type] || 'any'], K = ['arm', 'wear', 'food', 'pot'], l = Object.keys(RARES).filter(k => RARES[k].g === g && !owned[k]), v = l.map(k => w[K.indexOf(RARES[k].t)] / l.filter(q => RARES[q].t === RARES[k].t).length); let r = Math.random() * v.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= v[i]) <= 0) return l[i]; return l[0]; }
 
 /* ── 그림 ── */
