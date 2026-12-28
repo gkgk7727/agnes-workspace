@@ -1,6 +1,0 @@
-<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:Galmuri11;src:url(../npmx/package/dist/Galmuri11.woff2)}</style><body style="margin:0;background:#8f8069"><script src=art.js></script><script src=kit.js></script><script src=street.js></script><script src=people.js></script><script src=items.js></script><script src=room.js></script><canvas id=c width=1440 height=1000></canvas><script>
-document.fonts.load('12px Galmuri11','가').then(()=>{const g=c.getContext('2d');g.imageSmoothingEnabled=false;const M=(m,x,y)=>{g.drawImage(m.bg,x,y);m.props.forEach(p=>g.drawImage(p.c,x+p.x,y+p.y))};
-[1,2,3].forEach((n,i)=>M(buildStreet(n),i*480,0));[['a','mart','행복슈퍼'],['b2','pub','호프집'],['c5','tool','철물점']].forEach((a,i)=>M(buildRoom(...a),i*480,275));
-let x=0;for(const [t,v,s] of [['runner','s',0],['runner','f',1],['flyer','s',0],['flyer','s',1],['flyer','f',1],['giant','s',0],['giant','s',1]]){const q=specialZombie(t,v,s,2);g.drawImage(q.c,x+100-q.ax*2,750-q.ay*2,q.c.width*2,q.c.height*2);x+=190}
-['bat','shotgun','throw'].forEach((a,i)=>g.drawImage(person({view:'s',step:-1,act:a,ang:0,hair:'f2',hc:HAIR_COLORS[3].c,pal:HERO}).canvas(),i*130,770,144,136));
-[...Object.keys(ITEMS),'none','knife','bat','gun','shotgun','vest'].forEach((k,i)=>g.drawImage(icon(k),20+i*60,925,54,54));document.title='ok'})</script>
