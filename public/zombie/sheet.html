@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset=utf-8><body style="margin:0;background:#8f8069"><script src=art.js></script><script src=kit.js></script><script src=people.js></script><canvas id=c width=1296 height=1090></canvas><script>
+const g=c.getContext('2d');g.imageSmoothingEnabled=false;const D=(o,x,y,k=3)=>g.drawImage(person(o).canvas(),x,y,72*k,68*k);const cols=['red','brown','blond','black','pink','blue','silver','green'];
+Object.keys(HAIR).forEach((h,i)=>['f','s','b'].forEach((v,j)=>D({view:v,step:-1,hair:h,hc:HAIR_COLORS.find(q=>q.id==cols[i]).c,pal:HERO},i*160-20,j*170-10)));
+const hc=HAIR_COLORS[3].c;let x=0;const row=(l,y)=>l.forEach((o,i)=>D({hair:'f2',hc,pal:HERO,step:-1,...o},i*120-30,y,2.5));
+row([0,1,2,3].map(s=>({view:'s',step:s})).concat([0,1,3].map(s=>({view:'f',step:s})),[0,1,3].map(s=>({view:'b',step:s}))),500);
+row([-.9,0,.9].map(a=>({view:'s',act:'gun',ang:a})).concat([-1.6,-.3,.9].map(a=>({view:'s',act:'knife',ang:a})),['f','b'].flatMap(v=>['gun','knife'].map(a=>({view:v,act:a})))),670);
+row([['s',0],['s',1],['s',2],['f',0],['f',1],['b',0],['s',1],['f',3]].map(([v,s],i)=>({view:v,step:s,zombie:1,seed:i+3,pal:zombiePal(i%4),hair:['m1','f3','m3','f1','m2'][i%5],hc:HAIR_COLORS[i%2].c})),850);
+</script>
