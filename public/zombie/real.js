@@ -1,7 +1,7 @@
 // 실사풍 그림: 3D로 미리 찍어 둔 사람·좀비·펫·물건을 불러와 그린다
 // 거리와 크기는 게임 좌표(480×270)로 받고, 그 자리의 원근(units: 1미터가 게임 좌표로 몇 칸인지)에 맞춰 키운다
 const RL = (() => {
-  const DIR = 'art/', PPM = 140.35, AX = 235.7, AY = 312.6, ZK = .75, KEEP = 34, sheets = new Map(), core = {}, atlas = {};
+  const DIR = 'art/', PPM = 140.35, AX = 235.7, AY = 312.6, HS = 1 /* 사람 그림은 기본보다 이만큼 촘촘하다 */, HP = PPM * HS, HX = AX * HS, HY = AY * HS, ZK = .75, KEEP = 34, sheets = new Map(), core = {}, atlas = {};
   const clampR = (v, a, b) => v < a ? a : v > b ? b : v, U = { g: null, now: 0, m: null };
   const loadImg = src => new Promise((ok, no) => { const i = new Image; i.onload = () => (i.decode ? i.decode().catch(() => 0) : Promise.resolve()).then(() => ok(i)); i.onerror = no; i.src = src; });
   const get = async (f, n = 3) => { for (;;) try { const r = await fetch(DIR + f); if (!r.ok) throw 0; return await r.json(); } catch (e) { if (!--n) throw e; await new Promise(r => setTimeout(r, 700)); } };
@@ -9,7 +9,9 @@ const RL = (() => {
   function sheet(id) { let s = sheets.get(id); if (!s) { s = { ok: false, t: 0, born: 0 }; sheets.set(id, s); Promise.all([loadImg(DIR + id + '.webp'), get(id + '.json')]).then(([im, r]) => { s.im = im; s.r = r; s.ok = true; s.born = performance.now(); }).catch(() => { setTimeout(() => sheets.get(id) === s && sheets.delete(id), 4000); }); if (sheets.size > KEEP) { let old = null, ot = 1e18; for (const [k, v] of sheets) if (v.ok && v.t < ot && v !== s) { ot = v.t; old = k; } if (old && performance.now() - ot > 3000) sheets.delete(old); } } s.t = performance.now(); return s; }
   const piece = (im, r, x, y, k, ax, ay) => { if (r && r[2]) U.g.drawImage(im, r[0], r[1], r[2], r[3], x + (r[4] - ax) * k, y + (r[5] - ay) * k, r[2] * k, r[3] * k); };
   // 원근: 배경마다 지평선(hz)과 기울기(kz)가 있다. 없으면 어디서나 같은 크기
-  const units = y => { const p = U.m?.pers; return p ? Math.max(8, (y - p[0]) * p[1]) : 34; };
+  const world = y => { const p = U.m?.pers; return p ? Math.max(8, (y - p[0]) * p[1]) : 34; };
+  // 사람·좀비·펫은 배경보다 조금 작게 그려 가구와 길이 가리지 않게 한다
+  const FOLK = { out: .76, camp: .8, room: .64 }, folk = m => m?.folk ?? (m?.out ? FOLK.out : m?.camp ? FOLK.camp : FOLK.room), units = y => world(y) * folk(U.m);
 
   /* ── 움직임: 실제로 나아간 만큼만 발을 옮긴다 ── */
   const mem = new WeakMap(), st = o => { let s = mem.get(o); if (!s) mem.set(o, s = { u: Math.random(), x: o.x, y: o.y, still: 9, at: -9, sw: 0, ht: -9, hs: 0, t: U.now }); return s; };
@@ -23,12 +25,12 @@ const RL = (() => {
   function hairOf(id, c) { const key = id + c; let t = tints.get(key); if (t) return t; const s = sheet(id); if (!s.ok) return null; t = document.createElement('canvas'); t.width = s.im.width; t.height = s.im.height; const q = t.getContext('2d'); q.drawImage(s.im, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = c; q.fillRect(0, 0, t.width, t.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(s.im, 0, 0); t.r = s.r; if (tints.size > 24) tints.delete(tints.keys().next().value); tints.set(key, t); return t; }
   const HAIRC = { black: '#4a4448', brown: '#8a5a3a', blond: '#e8bc72', red: '#b84a2c', silver: '#dcdce2', blue: '#4a78b8', pink: '#e08aa8', green: '#5a9a72' };
   /* o: 자리와 상태를 가진 것, L: { sex, hair, color, act: 무기 이름·'none'·'throw', dir, hit, swing(0보다 크면 막 휘두름), kick, dead, loot } */
-  function hero(o, L) { const s = st(o), g = U.g, now = U.now, set = L.act === 'none' ? 'n' : L.act === 'throw' ? 'k' : core.sets?.[L.act] || 'k', mv = stride(o, s, 1.4), A = ACT[set], k = units(o.y) / PPM; let bag = set, f;
+  function hero(o, L) { const s = st(o), g = U.g, now = U.now, set = L.act === 'none' ? 'n' : L.act === 'throw' ? 'k' : core.sets?.[L.act] || 'k', mv = stride(o, s, 1.4), A = ACT[set], k = units(o.y) / HP; let bag = set, f;
     const beat = L.swing || L.kick || 0; if (beat > s.sw + .001 && A) { s.at = now; } s.sw = beat; if (L.hit && !s.hs) s.ht = now; s.hs = L.hit;
     if (L.dead) { if (!s.dead) s.dead = now; bag = 'z'; f = 'd' + upto(DIE_H, .08 + (now - s.dead) * .75); } else { s.dead = 0; const ta = A ? A.a + (now - s.at) * A.v : 9; if (L.loot) { bag = 'z'; f = 'l' + (2 + Math.floor(now * 7) % 8); } else if (A && ta < A.end && (ta < A.end * .72 || !mv)) f = 'a' + upto(A.T, ta); else if (now - s.ht < .3) { bag = 'z'; f = 'h' + upto(HURT_H, .03 + now - s.ht); } else f = mv ? 'w' + (((s.u % 1) * 20 | 0) % 20) : 'i' + ((now / 2.6 % 1) * 10 | 0); }
-    const D = L.dir < 0 ? 'L' : 'R', n = D + f; let B = sheet(`h/${L.sex}_${bag}`), hb = bag, nn = n; if (!B.ok) { const c = s.last && sheets.get(`h/${L.sex}_${s.last}`); if (c?.ok) { B = c; hb = s.last; nn = D + (c.r[n] ? f : 'i0'); if (!c.r[nn]) nn = Object.keys(c.r)[0]; } else return false; } else s.last = bag;
-    piece(B.im, B.r[nn], o.x, o.y, k, AX, AY); const H = hairOf(`h/${L.hair}_${hb}`, HAIRC[L.color] || HAIRC.brown); if (H) piece(H, H.r[nn], o.x, o.y, k, AX, AY); s.tip = null;
-    if (hb === set && set !== 'n' && L.act !== 'throw') { const w = sheet('w/' + L.act); if (w.ok) { piece(w.im, w.r[nn], o.x, o.y, k, AX, AY); const t = w.r.tip?.[nn]; if (t) s.tip = [o.x + (t[0] - AX) * k, o.y + (t[1] - AY) * k]; } } s.top = o.y - 1.92 * units(o.y); return true; }
+    let D = L.dir < 0 ? 'L' : 'R'; if (L.v && L.v !== 's' && (f[0] === 'w' || f[0] === 'i') && bag !== 'z') { const q = sheets.get(`h/${L.sex}_${bag}`), e = f[0] + (f.slice(1) & ~1), V = L.v === 'b' ? 'B' : 'F'; if (q?.ok && q.r[V + e]) { D = V; f = e; } } const n = D + f; let B = sheet(`h/${L.sex}_${bag}`), hb = bag, nn = n; if (!B.ok) { const c = s.last && sheets.get(`h/${L.sex}_${s.last}`); if (c?.ok) { B = c; hb = s.last; nn = D + (c.r[n] ? f : 'i0'); if (!c.r[nn]) nn = Object.keys(c.r)[0]; } else return false; } else s.last = bag;
+    piece(B.im, B.r[nn], o.x, o.y, k, HX, HY); const H = hairOf(`h/${L.hair}_${hb}`, HAIRC[L.color] || HAIRC.brown); if (H) piece(H, H.r[nn], o.x, o.y, k, HX, HY); s.tip = null;
+    if (hb === set && set !== 'n' && L.act !== 'throw') { const w = sheet('w/' + L.act); if (w.ok) { piece(w.im, w.r[nn], o.x, o.y, k, HX, HY); const t = w.r.tip?.[nn]; if (t) s.tip = [o.x + (t[0] - HX) * k, o.y + (t[1] - HY) * k]; } } s.top = o.y - 1.92 * units(o.y); return true; }
 
   /* ── 좀비 ── */
   const LEN = { walker: .95, runner: 1.9, giant: 1.35, crawler: .75, flyer: 1.2 }, BEAST = new Set([34, 35, 36, 37, 78, 79, 80]), BSZ = { 34: .55, 35: .6, 36: .68, 37: .7, 78: .5, 79: .6, 80: .66 }; // 짐승 좀비는 사람 무릎에서 허벅지 높이
@@ -39,15 +41,16 @@ const RL = (() => {
   function corpse(f) { const S = sheet('z/' + f.id), k = units(f.y) / (PPM * ZK) * (BSZ[f.id] || 1) * (f.mini ? .72 : 1); if (S.ok) piece(S.im, S.r[(f.dir < 0 ? 'L' : 'R') + 'd' + upto(DIE_Z, .1 + f.t * .95)], f.x, f.y, k, AX * ZK, AY * ZK); }
 
   /* ── 펫 ── */
-  const petK = h => (.17 + Math.max(0, h - .19) * .48) / h; // 큰 펫일수록 더 줄인다
-  function pet(o, i, hop) { const s = st(o), P = core.pet?.[i], S = sheet('p/' + i); if (!S.ok || !P) { stride(o, s, .5); return false; } const mv = stride(o, s, Math.max(.35, P[3] * 1.5)), k = units(o.y) / P[0] * petK(P[3]); piece(S.im, S.r[(o.dir < 0 ? 'L' : 'R') + (mv ? 'w' + ((s.u % 1) * 8 | 0) : 'i' + ((U.now * 2.2 | 0) % 4))], o.x, o.y - (hop > 0 ? .12 * units(o.y) : 0), k, P[1], P[2]); return true; }
+  // 펫은 귀와 꼬리 끝까지 재어도 사람 종아리의 3분의 2(.30미터)를 넘지 않는다. 작은 종류는 더 작다
+  const petK = (S, P) => S.k ||= Math.min(.30 / ((P[2] - Math.min(...Object.keys(S.r).filter(n => n.startsWith('Ri')).map(n => S.r[n][5]))) / P[0]), (.085 + Math.max(0, P[3] - .19) * .36) / P[3]);
+  function pet(o, i, hop) { const s = st(o), P = core.pet?.[i], S = sheet('p/' + i); if (!S.ok || !P) { stride(o, s, .5); return false; } const mv = stride(o, s, Math.max(.22, P[3] * 3 * petK(S, P))), k = units(o.y) / P[0] * petK(S, P); piece(S.im, S.r[(o.dir < 0 ? 'L' : 'R') + (mv ? 'w' + ((s.u % 1) * 8 | 0) : 'i' + ((U.now * 2.2 | 0) % 4))], o.x, o.y - (hop > 0 ? .08 * units(o.y) : 0), k, P[1], P[2]); return true; }
 
   /* ── 가구·차량 같은 물건 ── */
-  const PS = { d_car: .58, m_stall: .82 }, has = n => !!core.prop?.[n];
-  function prop(n, x, y, adds, s = 1) { const r = core.prop?.[n]; if (!r) return false; const k = units(y) / PPM * s * (PS[n] || 1); piece(atlas.prop, r, x, y, k, 0, 0); for (const a of adds || []) piece(atlas.prop, core.prop[`${n}_${a}`], x, y, k, 0, 0); return true; }
+  const PS = { d_car: .58, m_stall: .7 }, has = n => !!core.prop?.[n];
+  function prop(n, x, y, adds, s = 1) { const r = core.prop?.[n]; if (!r) return false; const k = world(y) / PPM * s * (PS[n] || 1) * (U.m?.camp && n[0] === "f" ? .86 : 1); piece(atlas.prop, r, x, y, k, 0, 0); for (const a of adds || []) piece(atlas.prop, core.prop[`${n}_${a}`], x, y, k, 0, 0); return true; }
   /* 거래소: 상인이 매대 뒤에 서 있고 차양 판에 이름이 적힌다 */
   const SELLERS = [['m', 'm2', 'silver'], ['f', 'f2', 'brown'], ['m', 'm3', 'black'], ['f', 'f4', 'blond'], ['f', 'f1', 'silver']];
-  function stall(p) { const g = U.g, u = units(p.y) * PS.m_stall, [sex, hair, color] = SELLERS[(p.n || 0) % 5]; p.o ||= { x: p.x, y: p.y }; p.o.x = p.x - 3; p.o.y = p.y; g.save(); g.translate(p.x, p.y + 1); g.scale(.82, .82); g.translate(-p.x, -p.y); hero(p.o, { sex, hair, color, act: 'none', dir: (U.hx ?? 0) < p.x ? -1 : 1 }); g.restore(); prop('m_stall', p.x, p.y);
+  function stall(p) { const g = U.g, u = world(p.y) * PS.m_stall, [sex, hair, color] = SELLERS[(p.n || 0) % 5]; p.o ||= { x: p.x, y: p.y }; p.o.x = p.x - 3; p.o.y = p.y; g.save(); g.translate(p.x, p.y + 1); g.scale(.7 / folk(U.m), .7 / folk(U.m)); g.translate(-p.x, -p.y); hero(p.o, { sex, hair, color, act: 'none', dir: (U.hx ?? 0) < p.x ? -1 : 1 }); g.restore(); prop('m_stall', p.x, p.y);
     g.save(); g.font = `800 ${.30 * u}px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f0d9a0'; g.fillText('거래소', p.x, p.y - 1.81 * u); g.restore(); }
   const propName = k => k.startsWith('x:') ? 'd_' + k.split(':')[1] : 'f_' + k, propAdds = k => k.startsWith('x:') ? k.split(':').slice(2) : null;
   // 목록에 보일 그림: 땅 그림자까지 담아 상자 크기에 맞춘다
@@ -59,7 +62,7 @@ const RL = (() => {
   function icon(id, dish, cols) { if (icons[id]) return icons[id]; const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = ISZ; c.lw = c.lh = 18; if (dish) { const pot = dish.mix === 'p:', b = pot ? 'l_pot' + dish.h % 3 : dish.h % 2 ? 'l_bowlB' : 'l_bowlA', bowl = ['#c25a44', '#4f8f8f', '#e6dcc4', '#5a7aa8', '#5a5a64', '#7a9a50'][dish.h % 6]; const p = pot ? [[0, 0], [1, cols[0]], [2, cols[1] || cols[0]], [3, cols[2] || '#fff6e0']] : [[0, bowl], [1, cols[0]], [2, cols[1] || cols[0]], [3, cols[2] || cols[1] || '#e8d8a0']]; for (const [i, k] of p) q.drawImage(layer(b + '_' + i, k), 0, 0); if (dish.named) { q.fillStyle = '#ffd76a'; q.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i & 1 ? 5 : 12; q.lineTo(97 + Math.cos(a) * r, 15 + Math.sin(a) * r); } q.fill(); } } else if (!cut(q, 'w_' + id)) cut(q, 'i_' + id); return icons[id] = c; }
   function dex(t, i, got, w, h) { const c = document.createElement('canvas'), q = c.getContext('2d'), r = core['dex' + t]?.[i]; c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.setAttribute('aria-hidden', 'true'); if (r) { const k = Math.min(w * 2 / r[2], h * 2 / r[3], 1.2); q.drawImage(atlas['dex' + t], r[0], r[1], r[2], r[3], w - r[2] * k / 2, h * 2 - r[3] * k, r[2] * k, r[3] * k); if (!got) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#2a2622'; q.fillRect(0, 0, c.width, c.height); } } return c; }
   // 고르기 화면의 얼굴 그림. 묶음이 도착하면 저절로 채워진다
-  function face(sex, hair, color, w, h, z, top) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.setAttribute('aria-hidden', 'true'); const go = () => { const B = sheet(`h/${sex}_n`), H = hairOf(`h/${hair}_n`, HAIRC[color]); if (!B.ok || !H) { setTimeout(go, 120); return; } q.imageSmoothingQuality = 'high'; const k = z * 2; for (const [im, r] of [[B.im, B.r.Li0], [H, H.r.Li0]]) if (r[2]) q.drawImage(im, r[0], r[1], r[2], r[3], w + (r[4] - 226) * k, (r[5] - (sex === 'm' ? 104 : 121) + top) * k, r[2] * k, r[3] * k); }; go(); return c; }
+  function face(sex, hair, color, w, h, z, top) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.setAttribute('aria-hidden', 'true'); const go = () => { const B = sheet(`h/${sex}_n`), H = hairOf(`h/${hair}_n`, HAIRC[color]); if (!B.ok || !H) { setTimeout(go, 120); return; } q.imageSmoothingQuality = 'high'; const k = z * 2 / HS; for (const [im, r] of [[B.im, B.r.Li0], [H, H.r.Li0]]) if (r[2]) q.drawImage(im, r[0], r[1], r[2], r[3], w + (r[4] - 226 * HS) * k, (r[5] - ((sex === 'm' ? 104 : 121) - top) * HS) * k, r[2] * k, r[3] * k); }; go(); return c; }
 
   /* ── 빛나는 것: 둥근 빛, 불, 피 ── */
   const glows = {}; function glow(x, y, r, c, a = 1) { const G = glows[c] ||= (() => { const n = document.createElement('canvas'); n.width = n.height = 128; const q = n.getContext('2d'), d = q.createRadialGradient(64, 64, 0, 64, 64, 64); d.addColorStop(0, c); d.addColorStop(.35, c + '88'); d.addColorStop(1, c + '00'); q.fillStyle = d; q.fillRect(0, 0, 128, 128); return n; })(); const g = U.g, o = g.globalAlpha; g.globalAlpha = o * a; g.drawImage(G, x - r, y - r, r * 2, r * 2); g.globalAlpha = o; }
@@ -73,5 +76,5 @@ const RL = (() => {
   const plates = new Map(); function plate(n) { let p = plates.get(n); if (!p) { p = { ok: false }; plates.set(n, p); loadImg(DIR + 'bg/' + n + '.webp').then(im => { p.im = im; p.ok = true; }).catch(() => setTimeout(() => plates.delete(n), 4000)); if (plates.size > 20) plates.delete(plates.keys().next().value); } return p; }
   async function boot(say) { Object.assign(core, await get('core.json')); const L = ['icon', 'prop', 'dexz', 'dexp'].filter(k => core[k]); let n = 0; await Promise.all(L.map(k => loadImg(DIR + k + '.webp').then(im => { atlas[k] = im; say?.(++n / L.length); }))); }
   const ready = (sex, hair, act) => { const w = act && core.sets?.[act], q = [`h/${sex}_n`, `h/${hair}_n`, `h/${sex}_z`, ...(w ? [`h/${sex}_${w}`, `h/${hair}_${w}`, 'w/' + act] : [])]; return q.every(k => sheet(k).ok); };
-  return { U, boot, sheet, ready, units, hero, zombie, corpse, pet, prop, stall, has, propName, propAdds, propPic, icon, dex, face, glow, fire, pool, ground, label, plate, st, core, atlas };
+  return { U, boot, sheet, ready, units, world, HS, hero, zombie, corpse, pet, prop, stall, has, propName, propAdds, propPic, icon, dex, face, glow, fire, pool, ground, label, plate, st, core, atlas };
 })();
