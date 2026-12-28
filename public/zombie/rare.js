@@ -1,5 +1,5 @@
 // 물건이 나올 때마다 등급을 한 번 뽑는다: 전설 1%, 영웅 4%, 희귀 10%, 나머지 85%는 일반. lv보다 레벨이 낮으면 그 몫도 일반이 된다
-const GRADE = { 3: { n: '전설', pct: '1%', p: .01, lv: 20, c: '#e09a12' }, 2: { n: '영웅', pct: '4%', p: .04, lv: 10, c: '#9a4fd0' }, 1: { n: '희귀', pct: '10%', p: .1, lv: 5, c: '#2f7fc8' } };
+const GRADE = { 3: { n: '전설', pct: '0.1%', p: .001, lv: 20, c: '#e09a12' }, 2: { n: '영웅', pct: '0.5%', p: .005, lv: 10, c: '#9a4fd0' }, 1: { n: '희귀', pct: '2%', p: .02, lv: 5, c: '#2f7fc8' } };
 const RARES = {}, RICON = {}, RARM = {}, RELIC = {};
 const rareArm = (id, g, n, w) => { WEAPONS[id] = { n, tier: 9, rare: g, ...w }; GEAR[id] = n; RARES[id] = { g, t: 'arm' }; };
 rareArm('r_dragon', 3, '용염검', { atk: 8, cd: .42, range: 54, mv: 1.06, crit: .25, push: 110, arc: 1.5, melee: 1, sh: 'sword', col: '#ff8a3a', burn: 4 });
