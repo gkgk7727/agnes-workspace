@@ -64,18 +64,25 @@ const UP_OF = { mart: 'store', drug: 'ward', snack: 'flat', tool: 'store', gun: 
 // 건물의 절반가량은 2층이 있다. 같은 건물은 언제 들어가도 같다
 const idNum = id => { let h = 9; for (const c of id) h = h * 33 + c.charCodeAt(0) | 0; return h; };
 const hasUp = id => id !== 's0d0' && (id === 's0d4' || hash(idNum(id), 5, 23) < .5);
+const mixH = (a, b) => { const v = mixP(pack(a), pack(b), .5); return '#' + [v & 255, v >> 8 & 255, v >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join(''); };
 function buildRoom(id, type, name, floor = 1) {
   const key = floor > 1 ? id + 'u' : id, up = floor > 1, S = up ? UPS[UP_OF[type]] : ROOMS[type], loot = up ? 'up_' + UP_OF[type] : type;
   let sd = 7; for (const ch of key) sd = sd * 31 + ch.charCodeAt(0) | 0; const rnd = i => hash(sd, i, 91), out = RO, b = new Pix(480, 270), B = pen(b), props = [], solids = [], targets = [], th = S.th;
-  const X0 = 92, X1 = 388, Y0 = 34, FY0 = 94, Y1 = 248; b.rect(0, 0, 480, 270, '#1b1420');
-  for (let i = 0; i < 900; i++) b.set(hash(i, 1, sd) * 480, hash(i, 2, sd) * 270, '#251b2a');
-  b.rect(X0 - 8, Y0 - 6, X1 - X0 + 16, Y1 - Y0 + 14, out); b.rect(X0 - 6, Y0 - 4, X1 - X0 + 12, Y1 - Y0 + 10, '#6d5a52');
-  const dark = c => { const v = parseInt(c.slice(1), 16); return '#' + [16, 8, 0].map(s => Math.round((v >> s & 255) * .82).toString(16).padStart(2, '0')).join(''); }, wd = dark(th[2]), fd = dark(th[1]), ft = dark(th[0]);
-  b.rect(X0, Y0, X1 - X0, FY0 - Y0, (x, y) => y < Y0 + 3 ? '#fff1cf' : y > FY0 - 14 ? (y === FY0 - 14 ? '#fff1cf' : x % 12 === 0 ? '#4b3b40' : th[3]) : noise(x / 14, y / 9, sd) > .76 ? wd : Math.abs(noise(x / 15, y / 12, sd + 1) - .5) < .01 ? '#7b6b5b' : th[2]);
-  b.rect(X0, FY0, X1 - X0, Y1 - FY0, (x, y) => { if (y < FY0 + 5) return '#6d5a52'; const n = noise(x / 18, y / 12, sd + 2); if (S.fl === 'conc') return Math.abs(noise(x / 21, y / 13, sd + 3) - .5) < .012 ? fd : n > .78 ? ft : noise(x / 5, y / 4, sd) > .7 ? th[1] : th[0]; if (S.fl === 'mat') return (x + y) % 6 === 0 && (x - y) % 6 === 0 ? fd : n > .74 ? fd : (x >> 5) + (y >> 5) & 1 ? th[0] : th[1];
-    const w = S.fl === 'wood', j = w ? (y % 9 === 0 || (x + (y / 9 | 0) * 37) % 56 === 0) : (x % 16 === 0 || y % 11 === 0); return j ? fd : n > .74 ? ft : ((w ? y / 9 | 0 : (x / 16 | 0) + (y / 11 | 0)) & 1) ? th[0] : th[1]; });
+  const X0 = 92, X1 = 388, Y0 = 34, FY0 = 94, Y1 = 248, fill = (x, y, w, h, f) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) b.px(i, j, f(i, j)); };
+  // 바깥은 어두운 벽돌, 안쪽은 벗겨진 벽지와 낡은 바닥. 960×540칸을 직접 찍는다
+  const night = brick(['#120c15', '#1a131e', '#1e1622', '#221926', '#271d2b'], sd, 22, 10); fill(0, 0, 960, 540, night);
+  b.rect(X0 - 8, Y0 - 6, X1 - X0 + 16, Y1 - Y0 + 14, out); fill(172, 60, 616, 448, (x, y) => tone(['#4a3a38', '#5e4c47', '#6f5b53', '#806b60'], .55 + (patch(x, y, sd) - .5) * 1.2));
+  const dark = c => { const v = parseInt(c.slice(1), 16); return '#' + [16, 8, 0].map(s => Math.round((v >> s & 255) * .82).toString(16).padStart(2, '0')).join(''); }, fd = dark(th[1]);
+  const wallR = C4(dark(th[2])), low = C4(th[3]), floorR = C4(mixH(th[0], th[1])), wallP = plaster([wallR[1], wallR[2], wallR[2], wallR[3]], GB, sd & 255, .72, 12, 6);
+  fill(184, 68, 592, 120, (x, y) => { if (y < 74) return y < 72 ? '#e8d8b4' : '#8a7860'; if (y > 159) { const u = x % 24; return y < 162 ? low[3] : u === 0 ? low[0] : u === 1 ? low[3] : tone(low, .62 - (y - 162) / 26 * .28 + (patch(x, y, sd + 4) - .5) * .7); } const c = pack(wallP(x, y)), k = y < 84 ? (84 - y) * .03 : y > 150 ? (y - 150) * .025 : 0; return k ? mixP(c, P_DK, k) : c; });
+  const kind = S.fl; fill(184, 188, 592, 308, (x, y) => { if (y < 198) return y < 191 ? '#8a7468' : tone(['#3c2e2e', '#54423f', '#665149'], .8 - (y - 191) / 9); const n = patch(x, y, sd + 2), g = (patch(x * .45, y * .6, sd + 7) - .5) * .7; let u, v, k, r, h2 = 0;
+    if (kind === 'wood') { r = Math.floor((y - 198) / 18); const X = x + r * 74; k = Math.floor(X / 112); u = X - k * 112; v = y - 198 - r * 18; if (v === 17 || u === 0) return floorR[0]; if (v === 0) h2 = .14; h2 += (noise(x / 26, y / 2.2, sd) - .5) * .34; if ((u === 5 || u === 107) && (v === 5 || v === 11)) return floorR[0]; }
+    else if (kind === 'conc') { const e = Math.abs(noise(x / 42, y / 26, sd + 3) - .5); if (e < .006 && noise(x / 30, y / 30, sd + 9) > .52) return floorR[0]; k = r = 0; h2 = .08; }
+    else if (kind === 'mat') { r = Math.floor((y - 198) / 64); k = Math.floor((x - 184) / 64); u = (x - 184) % 64; v = (y - 198) % 64; if (!u || !v) return floorR[0]; if (u === 1 || v === 1) h2 = .16; if ((x + y) % 8 === 0 && (x - y) % 8 === 0) h2 = -.2; }
+    else { r = Math.floor((y - 198) / 22); k = Math.floor((x - 184) / 32); u = (x - 184) % 32; v = (y - 198) % 22; if (!u || !v) return mixP(pack(floorR[1]), pack(floorR[0]), .35); if (u === 1 || v === 1) h2 = .16; if (hash(k, r, sd + 5) > .95 && Math.abs(u - 16 + (v - 11) * .8 + (noise(v / 3, k, r) - .5) * 9) < 1) return floorR[0]; }
+    const chk = kind === 'conc' ? 0 : kind === 'wood' ? (hash(k, r, sd) - .5) * .42 : ((k + r) & 1 ? .1 : -.1) + (hash(k, r, sd) - .5) * .12, c = pack(tone(floorR, clamp(.6 + chk + h2 + (n - .5) * .5 + g, 0, .99))), d = Math.min(x - 184, 775 - x, 495 - y); return d < 9 ? mixP(c, P_DK, (9 - d) * .035) : c; });
   if (!up) { b.rect(222, Y1, 36, 10, '#c4b18e'); b.rect(222, Y1 - 8, 36, 8, (x, y) => (x + y) % 4 ? '#7a3f35' : '#a85a48'); b.rect(219, Y1 - 2, 3, 12, out); b.rect(258, Y1 - 2, 3, 12, out); }
-  for (let y = FY0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = x - (y - FY0) * .7; if ((k > 130 && k < 170) || (k > 262 && k < 300)) blend(b, x, y, '#fff1cf', type === 'arcade' ? .1 : .22); }
+  for (let y = 198; y < 494; y++) for (let x = 184; x < 776; x++) { const k = x + (y - 198) * .62; if (k > 640 && k < 706 || k > 716 && k < 776) b.px(x, y, mixP(b.gx(x, y), P_LT, type === 'arcade' ? .07 : .15)); }
   const sign = up ? '2층' : name; b.rect(222, 44, 58, 20, out); b.rect(224, 46, 54, 16, th[3]); text(b, sign, 251 - [...sign].reduce((a, c) => a + (c < '~' ? 6 : 12), 0) / 2, 46, '#fff6dc');
   S.deco(pen(b, 101, 42)); const mat = !up && MATS[type]; if (mat) { b.rect(203, 180, 82, 40, dark(mat[0])); b.rect(204, 181, 80, 38, (x, y) => { const m = Math.min(x - 204, 283 - x, y - 181, 218 - y); return m === 2 || m === 3 ? mat[1] : hash(x >> 1, y >> 1, sd) > .93 ? dark(mat[0]) : mat[0]; }); for (let y = 182; y < 218; y += 3) { b.rect(200, y, 3, 1, mat[1]); b.rect(285, y, 3, 1, mat[1]); } mat[2](pen(b, 244, 200)); }
   const stairs = up || hasUp(id);
