@@ -12,7 +12,7 @@ rareArm('r_tuna', 1, '냉동 참치', { atk: 5.5, cd: .5, range: 44, mv: .98, cr
 rareArm('r_lolly', 1, '왕막대사탕', { atk: 4.6, cd: .38, range: 42, mv: 1.05, crit: .16, push: 240, arc: 1.3, melee: 1, sh: 'pan', col: '#ff7aa8' });
 rareArm('r_bone', 1, '공룡 뼈 몽둥이', { atk: 6, cd: .48, range: 46, mv: 1, crit: .14, push: 170, arc: 1.4, melee: 1, sh: 'club', col: '#f2e6c4', stun: .3 });
 rareArm('r_honey', 1, '벌집 기관총', { atk: 2.6, cd: .08, range: 400, mv: .98, crit: .1, push: 40, mag: 45, rl: 1.6, pellets: 1, spread: .08, col: '#f0b030', chill: .8 });
-// 가지고만 있어도 듣는 장비
+// 입으면 듣는 장비 (자리는 wear.js)
 const rareWear = (id, g, n, v) => { GEAR[id] = n; RELIC[id] = v; RARES[id] = { g, t: 'wear' }; };
 rareWear('r_scale', 3, '용비늘 갑옷', { hp: 3, guard: .12 }); rareWear('r_knight', 2, '기사 갑옷', { hp: 2 }); rareWear('r_wing', 2, '날개 운동화', { spd: .12 }); rareWear('r_neck', 1, '네잎클로버 목걸이', { luck: .15 }); rareWear('r_glove', 1, '챔피언 권투 장갑', { melee: .15, push: .3 });
 // 그대로 먹고 마시는 것 [버프 세기], 초
@@ -28,7 +28,7 @@ rareEat('x_bolt', 1, 'pot', '번개 물약', 3, 100, { spd: .45, load: .6 }, { c
 const RAREAT = { food: [1, 1, 6, 1], med: [1, 1, 1, 6], gear: [5, 3, 1, 1], any: [2, 2, 2, 2] }, RAREKIND = {};
 for (const [k, s] of [['food', 'mart snack noodle bakery pub truck up_flat'], ['med', 'drug clinic ambulance up_ward salon'], ['gear', 'gun police tool garage gym bank up_store']]) for (const t of s.split(' ')) RAREKIND[t] = k;
 const rareGrade = (r, lvl) => { for (const g of [3, 2, 1]) { if (r < GRADE[g].p) return lvl >= GRADE[g].lv ? g : 0; r -= GRADE[g].p; } return 0; };
-function pickRare(g, type, owned) { const w = RAREAT[RAREKIND[type] || 'any'], K = ['arm', 'wear', 'food', 'pot'], l = Object.keys(RARES).filter(k => RARES[k].g === g && !owned[k]), v = l.map(k => w[K.indexOf(RARES[k].t)] / l.filter(q => RARES[q].t === RARES[k].t).length); let r = Math.random() * v.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= v[i]) <= 0) return l[i]; return l[0]; }
+function pickRare(g, type, owned) { const w = RAREAT[RAREKIND[type] || 'any'], K = ['arm', 'wear', 'food', 'pot'], l = Object.keys(RARES).filter(k => RARES[k].g === g && RARES[k].t !== 'bag' && !owned[k]), v = l.map(k => w[K.indexOf(RARES[k].t)] / l.filter(q => RARES[q].t === RARES[k].t).length); let r = Math.random() * v.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= v[i]) <= 0) return l[i]; return l[0]; }
 
 /* ── 그림 ── */
 const dots = (p, s, c) => { const a = s.split(' '); for (const q of a) { const [x, y] = q.split(','); p.set(+x, +y, c); } };

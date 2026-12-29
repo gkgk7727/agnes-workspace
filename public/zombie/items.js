@@ -8,7 +8,7 @@ const RECIPES = [
   { id: 'bandage', n: 1, need: { cloth: 2 }, tip: '체력 2칸 회복 (Q)' }, { id: 'ammo', n: 6, need: { scrap: 1, powder: 1 }, tip: '권총과 산탄총에 사용' },
   { id: 'molotov', n: 1, need: { bottle: 1, alcohol: 1, cloth: 1 }, tip: '던진 곳에 불길이 남음' }, { id: 'bomb', n: 1, need: { scrap: 2, powder: 2, tape: 1 }, tip: '잠시 뒤 넓게 폭발' },
   { id: 'trap', n: 1, need: { wood: 2, scrap: 1 }, tip: '발밑에 깔아 지나가는 좀비를 찌름' }, { id: 'bat', gear: 1, need: { wood: 2, scrap: 2 }, tip: '칼 대신 사용, 더 넓고 강함' },
-  { id: 'shotgun', gear: 1, need: { scrap: 4, wood: 2, tape: 2 }, tip: '여러 발이 퍼짐, 한 번에 탄약 2발' }, { id: 'vest', gear: 1, need: { cloth: 4, tape: 2, scrap: 1 }, tip: '최대 체력 2칸 증가' }];
+  { id: 'shotgun', gear: 1, need: { scrap: 4, wood: 2, tape: 2 }, tip: '여러 발이 퍼짐, 한 번에 탄약 2발' }, { id: 'vest', gear: 1, need: { cloth: 4, tape: 2, scrap: 1 }, tip: '방어구. 착용하면 최대 체력 2칸 증가' }];
 // 요리: 먹으면 체력 2칸과 버프. need 재료, buff [종류, 초]
 const BUFFS = { atk: ['공격력 +30%', '공격'], spd: ['이동 속도 +25%', '속도'], regen: ['8초마다 체력 1칸 회복', '재생'], guard: ['절반 확률로 피해를 막음', '방어'] };
 const DISHES = { grill: { need: { can: 2 }, buff: { atk: 120 } }, porridge: { need: { rice: 1, veg: 1, water: 1 }, buff: { regen: 120 } }, fried: { need: { rice: 1, can: 1, veg: 1 }, buff: { spd: 120 } }, stew: { need: { can: 1, veg: 2, water: 1 }, buff: { guard: 120 } }, feast: { need: { rice: 2, can: 2, veg: 2, water: 2 }, buff: { atk: 180, spd: 180, regen: 180, guard: 180 } } };
