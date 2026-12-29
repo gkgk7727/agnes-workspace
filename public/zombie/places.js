@@ -75,7 +75,7 @@ function signImg(t, w, h, ink, cover) { const key = [t, w, h, ink, cover].join()
   p.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 70; i++) { p.globalAlpha = .35 + hash(i, 5, 43) * .4; const r = .6 + hash(i, 6, 43) ** 3 * 5; p.beginPath(); p.ellipse(hash(i, 7, 43) * W, hash(i, 8, 43) * H, r * 1.8, r, hash(i, 9, 43) * 3, 0, 7); p.fill(); } q.globalAlpha = .9; q.shadowColor = '#000a'; q.shadowBlur = 3; q.shadowOffsetY = 1.5; q.drawImage(s, 0, 0); c.lw = w; c.lh = h; signC.set(key, c); return c; }
 const mirR = ([x, y, w, h]) => [480 - x - w, y, w, h], mirP = ([x, y]) => [480 - x, y];
 // 거리 하나: 배경 그림을 고르고 문마다 가게를 정한다
-function* streetGen(sd = 0) {
+function* streetGen(sd = 0) { const wk = wildOf(sd); if (wk) return wildGen(wk, sd);
   const rs = k => { const v = Math.sin((sd + 11.3) * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, P = PLACES[STREETS[sd ? rs(31) * STREETS.length | 0 : 0]], flip = !!sd && rs(1) > .5, R = r => flip ? mirR(r) : r, T = p => flip ? mirP(p) : p;
   const kinds = Object.keys(SHOPS), rest = kinds.slice().sort((a, b) => rs(kinds.indexOf(a) + 20) - rs(kinds.indexOf(b) + 20)), names = sd ? rest.slice(0, P.doors.length) : ['mart', 'drug', 'snack', 'tool', 'bakery'].slice(0, P.doors.length);
   const bigK = sd ? ['bus', 'truck', 'ambulance'][rs(2) * 3 | 0] : 'bus', carK = sd ? ['car', 'taxi', 'police'][rs(3) * 3 | 0] : 'car', props = [], signs = [], targets = [], solids = [], tall = [];
@@ -85,6 +85,25 @@ function* streetGen(sd = 0) {
   place(bigK, 0, 100 + (rs(6) * 14 | 0), 174 + (rs(7) * 8 | 0)); place(carK, 1, 384 + (rs(8) * 22 | 0), 214 + (rs(9) * 14 | 0));
   for (const [k, x, y, w] of [['m_drum1', 226 + rs(10) * 8, 137, 14], ['bags', 318 + rs(11) * 20, 160, 58], ['m_drum2', 440 + rs(12) * 12, 142, 14]].slice(0, 1 + (sd ? rs(13) * 3 | 0 : 2))) { const [X] = T([x, y]); props.push(k === 'bags' ? { vh: k, x: X, y, base: y } : { rl: k, x: X, y, base: y }); solids.push([X - w / 2, y - 5, w, 5]); }
   const [x0, x1, y0] = P.bounds; return { key: 's' + sd, out: true, plate: P.img, pers: P.pers, flip, signs, props, tall, solids, bounds: P.bounds, shopAt: T(P.shop), targets, spawns: [...P.doors.map(d => T([d.x, y0 + 2])), [12, 220], [468, 190], [12, y0 + 22], [468, 250]] }; }
+/* ── 거리 사이의 숲과 오염된 연못 (2026-12-29 Agnes 요청, 배경과 나무는 Agnes가 보낸 그림) ──
+   열 거리마다 숲 2곳, 연못 1곳. 거래소 자리와 겹치지 않는다 */
+const wildOf = n => { const k = (n % 10 + 10) % 10; return k === 1 || k === 6 ? 'forest' : k === 4 ? 'pond' : ''; };
+// 나무: [이름, 키(미터), 그림 폭, 그림 높이, 줄기 가운데, 도끼질 횟수, 나무판, 씨앗]
+const TREES = { tree1: ['느티나무', 5, 436, 560, 216, 5, 6, 2], tree2: ['소나무', 4.5, 342, 492, 158, 4, 5, 1], tree3: ['죽은 나무', 4.2, 298, 474, 139, 3, 4, 0], tree4: ['어린 나무', 3, 206, 394, 102, 2, 2, 1] }, WILD = { pers: [30, .21], bounds: [5, 475, 114, 262] };
+const POND = [[430, 740], [520, 660], [700, 625], [960, 590], [1150, 550], [1400, 528], [1560, 540], [1700, 575], [1900, 610], [2060, 650], [2130, 720], [2160, 830], [2210, 900], [2150, 960], [1990, 990], [2010, 1050], [1760, 1065], [1730, 1110], [1560, 1110], [1430, 1075], [1230, 1080], [1150, 1140], [1020, 1090], [800, 1070], [610, 1020], [560, 950], [390, 930], [470, 850]].map(([x, y]) => [x * 480 / 2576, y * 270 / 1449]);
+function wildGen(kind, sd) { const rs = k => hash(sd + 500, k, 53), flip = rs(1) > .5, X = x => flip ? 480 - x : x, props = [], solids = [], targets = [], U = y => (y - WILD.pers[0]) * WILD.pers[1], box = (id, type, name, x, y, w, h, at) => targets.push({ id: `s${sd}${id}`, kind: 'box', type, name, rect: [X(x) - w / 2, y - 6, w, 6], box: [X(x) - w / 2, y - h, w, h], tag: [X(x), y - h - 2], ...(at ? { at: [X(at[0]), at[1]] } : 0) });
+  const base = { key: 's' + sd, out: true, wild: kind, plate: kind, pers: WILD.pers, flip, signs: [], props, solids, targets, bounds: WILD.bounds, shopAt: [240, 200] };
+  if (kind === 'forest') { const S = [[58, 144], [142, 131], [222, 126], [322, 132], [408, 143], [452, 212], [28, 218]], L = ['tree1', 'tree2', 'tree3', 'tree4'];
+    S.forEach(([x, y], i) => { const k = i < 4 ? L[(i + (rs(2) * 4 | 0)) % 4] : L[rs(10 + i) * 4 | 0], px = X(x + (rs(20 + i) * 16 - 8)), py = y + (rs(30 + i) * 6 - 3 | 0), [n, h, w, H] = TREES[k], u = U(py), t = Math.max(9, u * .5), W2 = w / H * h * u, id = `s${sd}t${i}`; props.push({ tree: k, id, x: px, y: py, base: py, f: rs(40 + i) > .5 }); solids.push([px - t / 2, py - 5, t, 5]);
+      targets.push({ id, kind: 'tree', type: k, name: n, rect: [px - t / 2, py - 5, t, 5], box: [px - W2 * .3, py - h * u * .8, W2 * .6, h * u * .8 + 2], tag: [px, py - u * 1.9] }); });
+    const lx = 372 + rs(3) * 18, ly = 196 + (rs(4) * 10 | 0), u = U(ly); props.push({ logs: 1, x: X(lx), y: ly, base: ly }); solids.push([X(lx) - u * .72, ly - 8, u * 1.44, 8]); box('b0', 'logs', '쌓인 통나무', lx, ly, u * 1.44, u * .9); targets[targets.length - 1].rect = [X(lx) - u * .72, ly - 8, u * 1.44, 8];
+    return { ...base, spawns: [[90, 118], [190, 116], [280, 116], [370, 118], [12, 180], [468, 180], [12, 245], [468, 250]] }; }
+  // 연못: 물가의 드럼통과 배수관은 물을 건너야 닿는다
+  box('b0', 'reeds', '갈대밭', 96, 112, 34, 34, [84, 124]); box('b1', 'drum', '녹슨 드럼통', 200, 102, 50, 32, [204, 108]); box('b2', 'pipe', '배수관', 284, 98, 46, 46, [276, 107]); box('b3', 'drum', '넘어진 드럼통', 332, 106, 34, 26, [336, 112]);
+  return { ...base, bounds: [5, 475, 106, 262], water: POND.map(([x, y]) => [X(x), y]), spawns: [[150, 140], [215, 128], [290, 135], [345, 150], [200, 175], [290, 180], [240, 150], [370, 165]].map(([x, y]) => [X(x), y]) }; }
+// 물의 깊이(미터). 물가에서 멀수록 깊고, 무릎 위까지만 찬다. 물 밖은 0
+function depthAt(m, x, y) { const L = m.water; if (!L) return 0; let on = false, d = 1e9; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [a, b] = L[i], [c, e] = L[j]; if (b > y !== e > y && x < (c - a) * (y - b) / (e - b) + a) on = !on; const l = (c - a) ** 2 + (e - b) ** 2, k = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (e - b)) / l)); d = Math.min(d, Math.hypot(x - a - (c - a) * k, y - b - (e - b) * k)); } return on ? Math.min(.55, .06 + d * .024) : 0; }
+function platePut(n, x, y, h, cx, f) { const q = RL.plate('v_' + n), g = RL.U.g; if (!q.ok) return; const k = h / q.im.height; g.save(); g.translate(x, y); if (f) g.scale(-1, 1); g.drawImage(q.im, -(cx ?? q.im.width / 2) * k, -h + 1.5, q.im.width * k, h); g.restore(); }
 // 거래소: 다섯 가게 가운데 셋째 건물을 고쳐 연 가게로 바꾼다. 불 켜진 진열창과 열린 문, 문 안에 선 상인
 const EXD = 2;
 function withShop(m, n) { const T = m.flip ? mirP : p => p, [x, y] = T([DOORX[EXD], 128]), [bx] = T([m.flip ? 272 : 212, 0]), signs = m.signs.slice(), targets = m.targets.slice(), k = targets.findIndex(t => t.kind === 'door' && Math.abs(t.x - x) < 2); signs[EXD] = [m.flip ? [480 - 212 - 60, 54, 60, 12] : [212, 54, 60, 12], '거래소', '#ffe6a8', '#4a2a16'];
