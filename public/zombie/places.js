@@ -160,9 +160,23 @@ function campField() { const props = [], targets = []; FIELDP.forEach(([x, y, u]
 const INBED = [150, 146, 74, 14], INBOX = l => l === 4 ? [256, 153] : [330, 156],
   // 방 그림의 벽이 바닥과 만나는 선, 2층집의 계단과 저택의 벽난로
   INWALL = [...rowsOf('L', [136, 138, 4, 246]), ...rowsOf('R', [356, 138, 478, 246])], INFIX = { 4: [[302, 118, 200, 43]], 5: [[236, 118, 86, 31]] };
-function campInside(base) { const m = farRoom({ key: 'camp', out: false, plate: HOMEIN[base.lvl], pers: ROOM.pers, signs: [], fg: null, props: [], solids: [...INWALL, ...(INFIX[base.lvl] || [])], tall: [], bounds: [ROOM.bounds[0], ROOM.bounds[1], 144, ROOM.bounds[3]], stairs: [240, 200], targets: [], spawns: [] }), [bx, by, bw, bh] = INBED, [cx, cy] = INBOX(base.lvl);
-  m.camp = true; m.inside = 1; m.props.push({ rl: 'm_bed', x: bx + bw / 2, y: by + bh - 3, base: by + bh - 2 }, { rl: 'm_chest', x: cx, y: cy, base: cy }); m.solids.push(INBED, [cx - 13, cy - 9, 26, 9]);
-  m.targets.push({ id: 'bed', kind: 'house', name: '침대에서 자기', rect: INBED, box: [bx - 2, by - 26, bw + 4, 42], tag: [bx + bw / 2, by - 24] }, { id: 'chest', kind: 'furn', use: 'box', name: '창고 열기', rect: [cx - 13, cy - 9, 26, 9], box: [cx - 17, cy - 28, 34, 32], tag: [cx, cy - 28] });
-  addFurn(base, 1, m.props, m.solids, m.targets); return m; }
+/* ── 집 안 가구: 방 그림과 같은 원근. 바닥 크기는 미터(가로, 세로, 높이), 벽과 바닥이 만나는 선에 딱 붙일 수 있다 ── */
+FURN.bed = { n: '침대', w: 60, d: 14, need: {}, c: 0, fix: 1, tip: '자면 체력이 모두 차고 푹 잠 버프', draw: FURN.sofa.draw }; FURN.stash = { n: '창고', w: 26, d: 9, need: {}, c: 0, fix: 1, use: 'box', tip: '물건 보관', draw: FURN.box.draw };
+const FOOT = { bench: [1.62, .62, 1.1], kitchen: [1.54, .68, 1.2], sofa: [1.8, .76, .95], box: [1.06, .6, .56], rug: [2.06, 1.06, 0], bed: [2.36, 1.12, .95], stash: [.98, .62, .72], table: [1.2, 1.2, 1], lamp: [.42, .42, 1.65], pot: [.42, .42, .95] };
+const RVX = 248, RHY = 60, RY0 = 135, RY1 = 232, wallL = y => 157 - (y - 134.4) * 1.2222, wallR = y => 332.6 + (y - 134.4) * 1.1296, roomK = y => (y - 40) * .228;
+// 가운데가 (x, y)일 때 바닥의 앞뒤 줄과 폭
+const footOf = it => { const [a, b, h] = FOOT[it.k] || [1, .6, 1], k = roomK(it.y), Z = 270 / k, [w, d] = it.d % 2 ? [b, a] : [a, b], u = it.y - RHY; return { w: w * k, y0: RHY + u * Z / (Z + d / 2), y1: RHY + u * Z / (Z - d / 2), h: h * k }; };
+function roomCells(it) { const f = footOf(it), L = [], n = Math.max(1, Math.round((f.y1 - f.y0) / 4)), H = (f.y1 - f.y0) / n; for (let i = 0; i < n; i++) { const y = f.y0 + i * H, q = (y + H / 2 - RHY) / (it.y - RHY), w = f.w * q; L.push([RVX + (it.x - RVX) * q - w / 2, y, w, H]); } return L; }
+function roomRect(it) { const L = roomCells(it), x0 = Math.min(...L.map(r => r[0])), x1 = Math.max(...L.map(r => r[0] + r[2])), y = L[0][1], z = L[L.length - 1]; return [x0, y, x1 - x0, z[1] + z[3] - y]; }
+function roomBox(it) { const [x, y, w, h] = roomRect(it), up = footOf(it).h; return [x - 1, y - up, w + 2, h + up + 1]; }
+// 그 점이 가구 그림 위인지. 비스듬히 놓인 것도 바닥 모양대로 본다
+const onFurn = (it, x, y) => { const h = footOf(it).h; return roomCells(it).some(([a, b, w, d]) => x >= a - 1 && x <= a + w + 1 && y >= b - h && y <= b + d + 1); };
+const roomZone = (x, y) => { const a = [['L', (x - wallL(y)) / 34], ['R', (wallR(y) - x) / 34], ['B', (y - RY0) / 24]].sort((p, q) => p[1] - q[1])[0]; return a[1] < 1 ? a[0] : ''; }, WALLD = { L: 1, R: 3, B: 0 };
+// 벽 가까이면 벽에 딱 붙이고, 아니면 방 안으로만 들어오게 한다
+function roomFit(it, zone) { for (let i = 0; i < 5; i++) { let f = footOf(it); if (zone === 'B' || f.y0 < RY0) it.y += RY0 - f.y0; f = footOf(it); if (f.y1 > RY1) it.y -= f.y1 - RY1; const l = wallL(it.y) + footOf(it).w / 2 + .4, r = wallR(it.y) - footOf(it).w / 2 - .4; it.x = zone === 'L' ? l : zone === 'R' ? r : Math.min(r, Math.max(l, it.x)); } it.x = Math.round(it.x * 10) / 10; it.y = Math.round(it.y * 10) / 10; return it; }
+const cross = ([x, y, w, h], [a, b, c, d]) => x < a + c - .3 && x + w > a + .3 && y < b + d - .3 && y + h > b + .3;
+function roomBad(it, others, lvl) { const C = roomCells(it), f = footOf(it); if (f.y0 < RY0 - 1.5 || f.y1 > RY1 + 1.5 || C.some(([x, y, w, h]) => x < wallL(y + h / 2) - 2 || x + w > wallR(y + h / 2) + 2)) return '벽 안쪽에만 놓을 수 있습니다'; if (FURN[it.k].flat) return ''; const F = (INFIX[lvl] || []).map(farR); if (C.some(c => F.some(q => cross(c, q)))) return lvl === 4 ? '계단을 막을 수 없습니다' : '벽난로를 막을 수 없습니다'; for (const o of others) if (o !== it && !FURN[o.k].flat && o.h !== 0 && roomCells(o).some(q => C.some(c => cross(c, q)))) return '다른 것과 겹칩니다'; return ''; }
+function campInside(base) { const F = INFIX[base.lvl] || [], m = farRoom({ key: 'camp', out: false, plate: HOMEIN[base.lvl], pers: ROOM.pers, signs: [], fg: null, props: [], solids: [...INWALL, ...F], tall: [], bounds: [ROOM.bounds[0], ROOM.bounds[1], 144, ROOM.bounds[3]], stairs: [240, 200], targets: [], spawns: [] });
+  m.camp = true; m.inside = 1; m.fixN = m.solids.length; addFurn(base, 1, m.props, m.solids, m.targets); return m; }
 { const yard = buildCamp; buildCamp = function (base, chapter) { const m = yard(base, chapter), [x0, x1] = m.bounds, h = m.targets.find(t => t.id === 'home0'); if (h) { h.kind = 'nook'; h.to = 'in'; h.name = base.lvl > 1 ? '집 안으로 들어가기' : '큰 천막 안으로 들어가기'; }
   for (const [to, text, x, s] of [['wood', '숲', Math.max(20, x0 - 3), -1], ['farm', '숲속 밭', Math.min(460, x1 + 3), 1]]) { const y = 172; m.props.push({ sign: text, text, side: s, x, y, base: y }); m.targets.push({ id: 'to' + to, kind: 'nook', to, name: text + '으로 가기', rect: [x - 3, y - 4, 6, 6], box: [x - 20, y - 42, 40, 48], tag: [x, y - 44] }); } return m; }; }
