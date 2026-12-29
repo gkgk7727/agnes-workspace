@@ -23,4 +23,3 @@ function stall(z) { const i = ((z % 10) + 10) % 10; if (stallC[i]) return stallC
 // 거리 가운데 모래주머니 자리에 거래소를 세운다
 let chestC = null; const chestImg = () => { if (chestC) return chestC; const p = new Pix(18, 18); RICON.chest(p); return chestC = p.outline('#2a1d26').canvas(); };
 // 아지트 입구 옆에 창고 상자를 둔다. 길을 막지 않는다
-function withChest(m) { const y = m.bounds[3] - 2; return { ...m, props: [...m.props, { rl: 'm_chest', x: 277, y, base: y }], targets: [...m.targets, { id: 'chest', kind: 'furn', use: 'box', name: '창고 열기', x: 277, y, box: [262, y - 24, 30, 28], tag: [277, y - 24] }] }; }
