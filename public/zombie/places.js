@@ -97,7 +97,7 @@ const WOODS = [[30, 122], [74, 119], [112, 125], [154, 120], [196, 124], [240, 1
 const PICKS = { leafp: ['낙엽 더미', { leaf: [3, 5], seed: [0, 1] }], berry: ['산딸기 덤불', { fruit: [1, 3], seed: [0, 1] }], mush: ['버섯', { mushroom: [1, 3], herb: [0, 1] }], logs: ['쌓인 통나무', { wood: [3, 5] }] };
 const deepRow = (props, rs) => { for (let i = 0; i < 25; i++) { const y = 98 + (i % 3) * 6 + rs(120 + i) * 4; props.push({ tree: rs(90 + i) < .5 ? 'tree1' : 'tree2', id: 'deep', x: i * 20 + rs(60 + i) * 10 - 5, y, base: y, f: rs(150 + i) > .5 }); } };
 function wildGen(kind, sd) { const rs = k => hash(sd + 500, k, 53), flip = rs(1) > .5, X = x => flip ? 480 - x : x, props = [], solids = [], targets = [], U = y => (y - WILD.pers[0]) * WILD.pers[1], box = (id, type, name, x, y, w, h, at) => targets.push({ id: `s${sd}${id}`, kind: 'box', type, name, rect: [X(x) - w / 2, y - 6, w, 6], box: [X(x) - w / 2, y - h, w, h], tag: [X(x), y - h - 2], ...(at ? { at: [X(at[0]), at[1]] } : 0) });
-  const base = { key: 's' + sd, out: true, wild: kind, plate: kind, pers: WILD.pers, flip, signs: [], props, solids, targets, bounds: WILD.bounds, shopAt: [240, 200] };
+  const base = { tall: [], key: 's' + sd, out: true, wild: kind, plate: kind, pers: WILD.pers, flip, signs: [], props, solids, targets, bounds: WILD.bounds, shopAt: [240, 200] };
   if (kind === 'forest') { const L = ['tree1', 'tree2', 'tree3', 'tree4'], pickK = i => { const v = rs(10 + i); return v < .36 ? 'tree1' : v < .68 ? 'tree2' : v < .78 ? 'tree3' : 'tree4'; };
     // 뒤쪽 나무숲: 걸어 들어갈 수 없는 자리를 빽빽하게 메운다
     deepRow(props, rs);
