@@ -89,15 +89,24 @@ function* streetGen(sd = 0) { const wk = wildOf(sd); if (wk) return wildGen(wk, 
    열 거리마다 숲 2곳, 연못 1곳. 거래소 자리와 겹치지 않는다 */
 const wildOf = n => { const k = (n % 10 + 10) % 10; return k === 1 || k === 6 ? 'forest' : k === 4 ? 'pond' : ''; };
 // 나무: [이름, 키(미터), 그림 폭, 그림 높이, 줄기 가운데, 도끼질 횟수, 나무판, 씨앗]
-const TREES = { tree1: ['느티나무', 5, 436, 560, 216, 5, 6, 2], tree2: ['소나무', 4.5, 342, 492, 158, 4, 5, 1], tree3: ['죽은 나무', 4.2, 298, 474, 139, 3, 4, 0], tree4: ['어린 나무', 3, 206, 394, 102, 2, 2, 1] }, WILD = { pers: [30, .21], bounds: [5, 475, 114, 262] };
+const TREES = { tree1: ['느티나무', 5, 436, 560, 216, 4, 4, 2], tree2: ['소나무', 4.5, 342, 492, 158, 3, 4, 1], tree3: ['죽은 나무', 4.2, 298, 474, 139, 3, 3, 0], tree4: ['어린 나무', 3, 206, 394, 102, 2, 2, 1] }, WILD = { pers: [30, .21], bounds: [5, 475, 114, 262] };
 const POND = [[430, 740], [520, 660], [700, 625], [960, 590], [1150, 550], [1400, 528], [1560, 540], [1700, 575], [1900, 610], [2060, 650], [2130, 720], [2160, 830], [2210, 900], [2150, 960], [1990, 990], [2010, 1050], [1760, 1065], [1730, 1110], [1560, 1110], [1430, 1075], [1230, 1080], [1150, 1140], [1020, 1090], [800, 1070], [610, 1020], [560, 950], [390, 930], [470, 850]].map(([x, y]) => [x * 480 / 2576, y * 270 / 1449]);
+// 숲의 나무 자리: 뒷줄은 촘촘하게, 가운데는 싸울 자리를 남긴다
+const WOODS = [[30, 122], [74, 119], [112, 125], [154, 120], [196, 124], [240, 119], [284, 124], [326, 120], [368, 125], [410, 120], [452, 123], [50, 148], [134, 146], [232, 143], [336, 147], [426, 148], [20, 184], [462, 182], [94, 178], [30, 232], [454, 230]];
+// 줍는 것: [이름, 나오는 물건]
+const PICKS = { leafp: ['낙엽 더미', { leaf: [3, 5], seed: [0, 1] }], berry: ['산딸기 덤불', { fruit: [1, 3], seed: [0, 1] }], mush: ['버섯', { mushroom: [1, 3], herb: [0, 1] }], logs: ['쌓인 통나무', { wood: [3, 5] }] };
+const deepRow = (props, rs) => { for (let i = 0; i < 25; i++) { const y = 98 + (i % 3) * 6 + rs(120 + i) * 4; props.push({ tree: rs(90 + i) < .5 ? 'tree1' : 'tree2', id: 'deep', x: i * 20 + rs(60 + i) * 10 - 5, y, base: y, f: rs(150 + i) > .5 }); } };
 function wildGen(kind, sd) { const rs = k => hash(sd + 500, k, 53), flip = rs(1) > .5, X = x => flip ? 480 - x : x, props = [], solids = [], targets = [], U = y => (y - WILD.pers[0]) * WILD.pers[1], box = (id, type, name, x, y, w, h, at) => targets.push({ id: `s${sd}${id}`, kind: 'box', type, name, rect: [X(x) - w / 2, y - 6, w, 6], box: [X(x) - w / 2, y - h, w, h], tag: [X(x), y - h - 2], ...(at ? { at: [X(at[0]), at[1]] } : 0) });
   const base = { key: 's' + sd, out: true, wild: kind, plate: kind, pers: WILD.pers, flip, signs: [], props, solids, targets, bounds: WILD.bounds, shopAt: [240, 200] };
-  if (kind === 'forest') { const S = [[58, 144], [142, 131], [222, 126], [322, 132], [408, 143], [452, 212], [28, 218]], L = ['tree1', 'tree2', 'tree3', 'tree4'];
-    S.forEach(([x, y], i) => { const k = i < 4 ? L[(i + (rs(2) * 4 | 0)) % 4] : L[rs(10 + i) * 4 | 0], px = X(x + (rs(20 + i) * 16 - 8)), py = y + (rs(30 + i) * 6 - 3 | 0), [n, h, w, H] = TREES[k], u = U(py), t = Math.max(9, u * .5), W2 = w / H * h * u, id = `s${sd}t${i}`; props.push({ tree: k, id, x: px, y: py, base: py, f: rs(40 + i) > .5 }); solids.push([px - t / 2, py - 5, t, 5]);
+  if (kind === 'forest') { const L = ['tree1', 'tree2', 'tree3', 'tree4'], pickK = i => { const v = rs(10 + i); return v < .36 ? 'tree1' : v < .68 ? 'tree2' : v < .78 ? 'tree3' : 'tree4'; };
+    // 뒤쪽 나무숲: 걸어 들어갈 수 없는 자리를 빽빽하게 메운다
+    deepRow(props, rs);
+    WOODS.forEach(([x, y], i) => { const k = pickK(i), px = X(x + (rs(20 + i) * 10 - 5)), py = y + (rs(30 + i) * 6 - 3 | 0), [n, h, w, H] = TREES[k], u = U(py), t = Math.max(9, u * .4), W2 = w / H * h * u, id = `s${sd}t${i}`; props.push({ tree: k, id, x: px, y: py, base: py, f: rs(40 + i) > .5 }); solids.push([px - t / 2, py - 5, t, 5]);
       targets.push({ id, kind: 'tree', type: k, name: n, rect: [px - t / 2, py - 5, t, 5], box: [px - W2 * .3, py - h * u * .8, W2 * .6, h * u * .8 + 2], tag: [px, py - u * 1.9] }); });
     const lx = 372 + rs(3) * 18, ly = 196 + (rs(4) * 10 | 0), u = U(ly); props.push({ logs: 1, x: X(lx), y: ly, base: ly }); solids.push([X(lx) - u * .72, ly - 8, u * 1.44, 8]); box('b0', 'logs', '쌓인 통나무', lx, ly, u * 1.44, u * .9); targets[targets.length - 1].rect = [X(lx) - u * .72, ly - 8, u * 1.44, 8];
-    return { ...base, spawns: [[90, 118], [190, 116], [280, 116], [370, 118], [12, 180], [468, 180], [12, 245], [468, 250]] }; }
+    // 맨손으로도 줍는 것: 낙엽, 산딸기, 버섯
+    for (const [q, [k, x, y]] of [['leafp', 118, 208], ['berry', 292, 156], ['mush', 60, 172], ['leafp', 418, 172], ['berry', 188, 160]].entries()) { const px = X(x + rs(70 + q) * 12 - 6), py = y + (rs(80 + q) * 8 - 4 | 0), v = U(py), id = `s${sd}p${q}`; props.push({ rl: 'm_' + k, pid: id, x: px, y: py, base: k === 'leafp' ? py - 3 : py }); targets.push({ id, kind: 'pick', type: k, name: PICKS[k][0], rect: [px - v * .4, py - 4, v * .8, 5], box: [px - v * .5, py - v * .8, v, v * .9], tag: [px, py - v * .75] }); }
+    return { ...base, spawns: [[90, 134], [176, 134], [262, 134], [346, 134], [12, 200], [468, 200], [12, 250], [468, 250]] }; }
   // 연못: 물가의 드럼통과 배수관은 물을 건너야 닿는다
   box('b0', 'reeds', '갈대밭', 96, 112, 34, 34, [84, 124]); box('b1', 'drum', '녹슨 드럼통', 200, 102, 50, 32, [204, 108]); box('b2', 'pipe', '배수관', 284, 98, 46, 46, [276, 107]); box('b3', 'drum', '넘어진 드럼통', 332, 106, 34, 26, [336, 112]);
   return { ...base, bounds: [5, 475, 106, 262], water: POND.map(([x, y]) => [X(x), y]), spawns: [[150, 140], [215, 128], [290, 135], [345, 150], [200, 175], [290, 180], [240, 150], [370, 165]].map(([x, y]) => [X(x), y]) }; }
@@ -136,3 +145,24 @@ for (let l = 1; l <= 5; l++) HOMES[l].area = PLACES['camp' + l].area;
 homeProps = lvl => PLACES['camp' + lvl].house.map(([solid, b]) => ({ c: { lw: b[2], lh: b[3] }, x: b[0], y: b[1], base: solid[1] + solid[3], solid }));
 campGround = () => null; const oldCamp = buildCamp;
 buildCamp = function (base, chapter) { const m = oldCamp(base, chapter), P = PLACES['camp' + base.lvl], n = P.house.length; Object.assign(m, { plate: P.img, pers: P.pers, signs: [] }); m.props.splice(0, n, ...BUSH.map(([pic, x, y, base]) => ({ pic, x, y, base }))); return m; };
+
+/* ── 아지트에서 이어지는 곳 (2026-12-29 Agnes 요청): 집 안, 숲, 숲속 밭 ── */
+const HOMEIN = [0, 1, 2, 3, 4, 5].map(l => 'home_in' + l), CWOOD = 900001, FIELDP = [];
+{ const u = y => (y - WILD.pers[0]) * WILD.pers[1]; for (const y of [140, 173, 211]) for (let c = 0; c < 4; c++) FIELDP.push([Math.round(240 + (c - 1.5) * 2.05 * u(y)), y, u(y)]); }
+function signPut(p) { const u = RL.world(p.y); RL.prop('m_sign', p.x, p.y); const y = p.y - 1.075 * u * .95; RL.label(p.side < 0 ? '← ' + p.text : p.text + ' →', p.x, y, Math.min(.2 * u, .78 * u / (p.text.length * .78 + 1.3)), '#2a180c', 800, 1); }
+// 아지트 뒤 숲: 거리의 숲과 같은 나무지만 좀비가 없다
+function campWood() { const m = wildGen('forest', CWOOD); m.targets = m.targets.filter(t => t.id !== `s${CWOOD}b0`).concat({ ...m.targets.find(t => t.id === `s${CWOOD}b0`), kind: 'pick' }); m.props.find(p => p.logs).pid = `s${CWOOD}b0`; const off = [16, 17, 19, 20].map(i => `s${CWOOD}t${i}`), gone = m.targets.filter(t => off.includes(t.id)).map(t => t.rect); m.solids = m.solids.filter(r => !gone.some(q => q[0] === r[0] && q[1] === r[1])); m.targets = m.targets.filter(t => !off.includes(t.id)); m.props = m.props.filter(p => !off.includes(p.id)); delete m.wild; return { ...m, key: 'camp', camp: true, out: false, wood: 1, bounds: [14, 466, 114, 256], tall: [], spawns: [] }; }
+// 숲속 밭: 12칸
+function campField() { const props = [], targets = []; FIELDP.forEach(([x, y, u], i) => { props.push({ plot: i, x, y, base: y + 1 }); targets.push({ id: 'p' + i, kind: 'plot', name: '밭', rect: [x - u * .8, y - 5, u * 1.6, 9], box: [x - u * .95, y - u * .5, u * 1.9, u * .75], tag: [x, y - u * .7] }); });
+  props.push({ crow: 1, x: 420, y: 160, base: 160 }); targets.push({ id: 'well', kind: 'well', name: '우물에서 밭 전체 물 주기', rect: [122, 86, 32, 6], box: [118, 54, 40, 42], tag: [138, 56] }, { id: 'crow', kind: 'crow', name: '허수아비 세우기', rect: [414, 155, 12, 5], box: [402, 108, 36, 54], tag: [420, 108] });
+  return { key: 'camp', camp: true, out: false, field: 1, plate: 'farm', pers: WILD.pers, signs: [], fg: null, props, solids: [[416, 156, 8, 4]], tall: [], bounds: [14, 466, 98, 256], targets, spawns: [] }; }
+// 집 안: 가게 방과 같은 벽과 바닥을 쓴다. 침대와 창고 상자는 늘 있다
+const INBED = [150, 146, 74, 14], INBOX = l => l === 4 ? [256, 153] : [330, 156],
+  // 방 그림의 벽이 바닥과 만나는 선, 2층집의 계단과 저택의 벽난로
+  INWALL = [...rowsOf('L', [136, 138, 4, 246]), ...rowsOf('R', [356, 138, 478, 246])], INFIX = { 4: [[302, 118, 200, 43]], 5: [[236, 118, 86, 31]] };
+function campInside(base) { const m = farRoom({ key: 'camp', out: false, plate: HOMEIN[base.lvl], pers: ROOM.pers, signs: [], fg: null, props: [], solids: [...INWALL, ...(INFIX[base.lvl] || [])], tall: [], bounds: [ROOM.bounds[0], ROOM.bounds[1], 144, ROOM.bounds[3]], stairs: [240, 200], targets: [], spawns: [] }), [bx, by, bw, bh] = INBED, [cx, cy] = INBOX(base.lvl);
+  m.camp = true; m.inside = 1; m.props.push({ rl: 'm_bed', x: bx + bw / 2, y: by + bh - 3, base: by + bh - 2 }, { rl: 'm_chest', x: cx, y: cy, base: cy }); m.solids.push(INBED, [cx - 13, cy - 9, 26, 9]);
+  m.targets.push({ id: 'bed', kind: 'house', name: '침대에서 자기', rect: INBED, box: [bx - 2, by - 26, bw + 4, 42], tag: [bx + bw / 2, by - 24] }, { id: 'chest', kind: 'furn', use: 'box', name: '창고 열기', rect: [cx - 13, cy - 9, 26, 9], box: [cx - 17, cy - 28, 34, 32], tag: [cx, cy - 28] });
+  addFurn(base, 1, m.props, m.solids, m.targets); return m; }
+{ const yard = buildCamp; buildCamp = function (base, chapter) { const m = yard(base, chapter), [x0, x1] = m.bounds, h = m.targets.find(t => t.id === 'home0'); if (h) { h.kind = 'nook'; h.to = 'in'; h.name = base.lvl > 1 ? '집 안으로 들어가기' : '큰 천막 안으로 들어가기'; }
+  for (const [to, text, x, s] of [['wood', '숲', Math.max(20, x0 - 3), -1], ['farm', '숲속 밭', Math.min(460, x1 + 3), 1]]) { const y = 172; m.props.push({ sign: text, text, side: s, x, y, base: y }); m.targets.push({ id: 'to' + to, kind: 'nook', to, name: text + '으로 가기', rect: [x - 3, y - 4, 6, 6], box: [x - 20, y - 42, 40, 48], tag: [x, y - 44] }); } return m; }; }

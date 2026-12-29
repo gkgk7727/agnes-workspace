@@ -48,7 +48,7 @@ const RL = (() => {
   function pet(o, i, hop) { const s = st(o), P = core.pet?.[i], S = sheet('p/' + i); if (!S.ok || !P) { stride(o, s, .5); return false; } const mv = stride(o, s, Math.max(.22, P[3] * 3 * petK(S, P))), k = units(o.y) / P[0] * petK(S, P); piece(S.im, S.r[(o.dir < 0 ? 'L' : 'R') + (mv ? 'w' + ((s.u % 1) * 8 | 0) : 'i' + ((U.now * 2.2 | 0) % 4))], o.x, o.y - (hop > 0 ? .08 * units(o.y) : 0), k, P[1], P[2]); return true; }
 
   /* ── 가구·차량 같은 물건 ── */
-  const PS = { d_car: .58, m_chest: .72, m_pile: .85 }, has = n => !!core.prop?.[n];
+  const PS = { d_car: .58, m_chest: .72, m_pile: .85, m_bed: .86, m_crow: .9, m_well: .86, m_sign: .95, m_mush: .8 }, has = n => !!core.prop?.[n];
   const FURK = .76;
   function prop(n, x, y, adds, s = 1, d = 0) { const T = d && atlas.turn && core.turn?.[n + '@' + d], C = T ? core.turn : core.prop, A = T ? atlas.turn : atlas.prop; if (T) n += '@' + d; const r = C?.[n]; if (!r) return false; const k = world(y) / PPM * s * (PS[n.split('@')[0]] || 1) * (U.m?.camp && n[0] !== 'm' ? n[0] === 'f' ? FURK : .88 : 1); piece(A, r, x, y, k, 0, 0); for (const a of adds || []) piece(A, C[`${n}_${a}`], x, y, k, 0, 0); return true; }
   /* 거래소 상인: 문 안쪽에 서 있다 */
@@ -72,7 +72,7 @@ const RL = (() => {
   function fire(x, y, w, h, k = 1) { const g = U.g, now = U.now; g.save(); g.globalCompositeOperation = 'lighter'; glow(x, y - h * .3, w * 1.6, '#ff7a20', .5 * k); for (let i = 0; i < 16; i++) { const t = (now * (1.1 + rnd(i, 1) * .7) + rnd(i, 2)) % 1, u = rnd(i, 3) * 2 - 1, r = w * (.42 - t * .30) * (.7 + rnd(i, 4) * .6), px = x + u * w * .42 * (1 - t * .75) + Math.sin(now * 6 + i) * w * .05, py = y - t * h * (1.1 - Math.abs(u) * .45); glow(px, py, r, t < .3 ? '#ffd070' : t < .62 ? '#ff8a28' : '#d84010', Math.sin(Math.min(1, t * 3 + .15) * 1.57) * (1 - t) * .95 * k); } g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 5; i++) { const t = (now * .35 + rnd(i, 6)) % 1; glow(x + Math.sin(t * 5 + i) * w * .3, y - h * (1 + t * 1.2), w * (.18 + t * .3), '#2a2622', .22 * (1 - t) * k); } g.restore(); }
   function pool(x, y, r) { const g = U.g; g.save(); g.translate(x, y); g.scale(1, .36); glow(0, 0, r, '#3a0a08', .8); glow(r * .2, r * .1, r * .6, '#2a0604', .8); g.restore(); }
   const ground = (x, y, r, c, lw = .6) => { const g = U.g; g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.ellipse(x, y, r, r * .4, 0, 0, 7); g.stroke(); };
-  function label(t, x, y, px, c, w = 700) { const g = U.g; g.font = `${w} ${px}px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = px * .28; g.strokeStyle = '#120e0bd0'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); }
+  function label(t, x, y, px, c, w = 700, flat = 0) { const g = U.g; g.font = `${w} ${px}px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = px * .28; g.strokeStyle = '#120e0bd0'; if (!flat) g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); }
 
   /* ── 배경 ── */
   const plates = new Map(); function plate(n) { let p = plates.get(n); if (!p) { p = { ok: false }; plates.set(n, p); loadImg(DIR + 'bg/' + n + '.webp').then(im => { p.im = im; p.ok = true; }).catch(() => setTimeout(() => plates.delete(n), 4000)); if (plates.size > 40) plates.delete(plates.keys().next().value); } return p; }
